@@ -33,15 +33,29 @@
       it.parts[0], mark, it.kind === 'char' ? '（　　）' : '（　　　）', it.parts[2]));
   }
   /* 中組、低組：關鍵字加粗、畫底線（黑白影印也看得清楚） */
-  function marked(text, marks) {
-    if (!marks || !marks.length) return text;
+  /* 改錯字印注音：錯字標「正確的字」的注音（老師要求）。取正確句子裡那個字（含破音字選擇符） */
+  function rightZy(wz) {
+    var at = wz.sentence.indexOf(wz.right);
+    if (at < 0 || !H3A.zhuyin) return wz.right;
+    var m = H3A.zhuyin.mark(wz.sentence), k = 0;
+    for (var i = 0; i < m.length; i++) {
+      if (m.charCodeAt(i) === 0xDB40) { i++; continue; }
+      if (k++ === at) return m.charAt(i) + (m.charCodeAt(i + 1) === 0xDB40 ? m.substr(i + 1, 2) : '');
+    }
+    return wz.right;
+  }
+  function marked(text, marks, wz, zy) {
+    var kw = !!(marks && marks.length); /* 高組不加粗，但錯字一樣要標正確的注音 */
+    if (!kw) { if (!wz) return text; marks = [wz.wrong]; }
     var out = [], rest = text;
     while (rest) {
       var best = -1, word = '';
       marks.forEach(function (m) { var i = m ? rest.indexOf(m) : -1; if (i >= 0 && (best < 0 || i < best || (i === best && m.length > word.length))) { best = i; word = m; } });
       if (best < 0) { out.push(rest); break; }
       if (best) out.push(rest.slice(0, best));
-      out.push(h('span', { class: 'ws-kw' }, word));
+      if (wz && word === wz.wrong) { out.push(h('span', { class: (kw ? 'ws-kw ' : '') + 'wz' }, zy ? [word + '\uDB40\uDDE0', h('span', { class: 'wz-r', 'aria-hidden': 'true' }, rightZy(wz))] : word)); wz = null; }
+      else if (kw) out.push(h('span', { class: 'ws-kw' }, word));
+      else out.push(word);
       rest = rest.slice(best + word.length);
     }
     return out;
@@ -71,6 +85,7 @@
       h('span', { class: 'ws-title-main' }, meta.title), sm('　學輔班學習單' + (tail || '')));
   }
   function paper(meta, sections, opts) {
+    var zyOn = !!opts.zhuyin; /* 下面題目裡的 opts 是選項，先記下來 */
     var n = parseInt(meta.id.slice(1), 10), vert = !!opts.vert;
     var sheet = h('div', { class: 'ws-sheet' },
       /* 可以選擇不印標題（老師要求） */
@@ -99,8 +114,8 @@
         /* 前面有（　）的題目：換行時對齊題目的第一個字（老師要求） */
         var m = /^(（[　]+）)(.*)$/.exec(it.q);
         var opts = it.opts ? h('div', { class: 'ws-opts' }, it.opts.map(function (o) { return h('span', {}, o); })) : null;
-        if (m) return withImg(it, h('li', { class: 'ws-hang' + (it.line ? ' ws-line' : '') }, h('span', { class: 'ws-pre' }, m[1]), h('div', { class: 'ws-body' }, marked(m[2], it.marks), opts, extras(it))));
-        return withImg(it, h('li', { class: it.line ? 'ws-line' : '' }, h('div', { class: 'ws-body' }, marked(it.q, it.marks), opts, extras(it))));
+        if (m) return withImg(it, h('li', { class: 'ws-hang' + (it.line ? ' ws-line' : '') }, h('span', { class: 'ws-pre' }, m[1]), h('div', { class: 'ws-body' }, marked(m[2], it.marks, it.wz, zyOn), opts, extras(it))));
+        return withImg(it, h('li', { class: it.line ? 'ws-line' : '' }, h('div', { class: 'ws-body' }, marked(it.q, it.marks, it.wz, zyOn), opts, extras(it))));
       })));
       sheet.appendChild(box);
     });
@@ -271,6 +286,8 @@
     function toBopo() {
       var src = preview.querySelector('.ws-sheet:not(.ws-answers)'); if (!src) return;
       var box = src.cloneNode(true);
+      /* 錯字上疊的正確注音只是畫面效果，貼到波波注音前拿掉 */
+      Array.prototype.forEach.call(box.querySelectorAll('.wz-r'), function (x) { x.remove(); });
       Array.prototype.forEach.call(box.querySelectorAll('img'), function (im) { im.src = im.src; im.removeAttribute('class'); im.style.width = '2.2cm'; im.style.float = 'right'; });
       /* 國字注音題（老師要求，給波波注音直書用）：
          看注音寫國字 → 正確的字設成「國字留空」（--bopodoc-display-mode:rubyOnly），外面加括號，注音留在括號右邊；

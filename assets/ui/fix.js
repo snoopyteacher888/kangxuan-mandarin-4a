@@ -3,6 +3,7 @@
 (function (root) {
   var H3A = root.H3A; var h = H3A.ui.h;
   var PUNCT = /[，。、！？：；「」]/;
+  var NOZY = '\uDB40\uDDE0'; /* 注音字型的「不顯示注音」選擇符 U+E01E0 */
 
   /* 把句子拆成一個一個字，破音字照整句的讀音帶上注音選擇符 */
   function pieces(text) {
@@ -18,9 +19,11 @@
   /* q = wordq.fixQuestion(...)；done(result, wrongTexts) */
   function fixQuestion(box, ctx, q, done, feedback) {
     var step = 'find', bad = { find: 0, pick: 0 }, taught = false, finished = false, wrongs = [];
-    var shown = pieces(q.sentence), right = pieces(q.right);
+    var shown = pieces(q.sentence), right = pieces(q.right), zy = document.documentElement.classList.contains('zhuyin');
     var chars = shown.map(function (p, i) {
       if (PUNCT.test(p)) return h('span', { class: 'fix-punct' }, p);
+      /* 寫錯的字要標「正確的字」的注音（老師要求）：錯字用不帶注音的字形，注音由 .wz::before 疊上正確字的注音 */
+      if (i === q.at && zy) p = h('span', { class: 'wz', 'data-r': right[q.at] }, p.charAt(0) + NOZY);
       return h('button', { type: 'button', class: 'fix-char', 'data-i': i, onclick: function () { find(i); } }, p);
     });
     var say = h('span', { class: 'fix-say' }, H3A.ui.speaker(q.right, null));

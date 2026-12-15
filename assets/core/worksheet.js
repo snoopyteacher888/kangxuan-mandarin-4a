@@ -108,6 +108,7 @@
       return { title: '改錯字', say: '每一句都有一個錯字，把它圈起來，再把正確的字寫在前面的括號裡。',
         items: take(w.fix, n('fix'), r).map(function (f) {
           return { q: '（　　）' + f.sentence.replace(f.char, f.wrong), a: f.wrong + ' → ' + f.char, marks: [f.wrong], hint: f.clue,
+            wz: { wrong: f.wrong, right: f.char, sentence: f.sentence },
             fill: f.options && f.options.length >= 2 ? { ans: f.char, pool: f.options.filter(function (o) { return o !== f.wrong; }), only: 'low' } : null };
         }) };
     },
@@ -131,7 +132,8 @@
         /* 低組：紙上沒有彩圖，附上提示，才知道要填哪一個；中組不給提示，除非題目本身沒有線索（例如「（　）的時候」） */
         var rest = full.replace(ans, ''), bare = !rest || (full.indexOf(ans) === 0 && rest.charAt(0) === '的' && rest.length <= 3);
         var hint = ''; /* 學習單不放提示（老師要求） */
-        return { q: full.slice(0, at) + '（　　　）' + full.slice(at + ans.length) + (hint ? '　（' + hint.replace(/[。！]$/, '') + '）' : ''), a: full, ans: ans,
+        /* 括號要留很多空間給學生寫（老師要求） */
+        return { q: full.slice(0, at) + '（　　　　　　　）' + full.slice(at + ans.length) + (hint ? '　（' + hint.replace(/[。！]$/, '') + '）' : ''), a: full, ans: ans,
           img: img(x.img), pool: x.options };
       });
       var answers = picks.map(function (x) { return x.ans; });
