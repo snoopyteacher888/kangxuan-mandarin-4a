@@ -3,6 +3,9 @@
 (function (root) {
   var H3A = root.H3A; var h = H3A.ui.h; var P = H3A.pets;
   var SPECIES = ['長頸龍', '暴龍', '三角龍', '劍龍', '翼龍', '甲龍'];
+  /* 圖檔（Gemini 畫，放在 images/pets/）：蛋和裂開的蛋每種顏色一張，小恐龍、大恐龍每隻一張；還沒放上來就用程式畫的 */
+  var SP_KEY = ['brachio', 'trex', 'tri', 'stego', 'ptero', 'ankylo'];
+  var PAL_KEY = ['strawberry', 'mint', 'lemon', 'blueberry', 'grape', 'orange'];
   var PALETTES = [
     { name: '草莓', body: '#f48fb1', belly: '#fde2ec', spot: '#d81b60' },
     { name: '薄荷', body: '#66cdaa', belly: '#dcf5ec', spot: '#1e8a66' },
@@ -16,7 +19,7 @@
     var n = parseInt(String(lessonId).slice(1), 10) || 1;
     var i = ((n - 1) * 3 + slot) % 36;
     var sp = i % 6, pal = PALETTES[Math.floor(i / 6)];
-    return { species: sp, pal: pal, name: pal.name + SPECIES[sp] };
+    return { species: sp, pal: pal, name: pal.name + SPECIES[sp], file: PAL_KEY[Math.floor(i / 6)] + '-' + SP_KEY[sp], palKey: PAL_KEY[Math.floor(i / 6)] };
   }
   function eye(x, y) {
     return '<circle cx="' + x + '" cy="' + y + '" r="4.2" fill="#fff" stroke="' + LINE + '" stroke-width="1.5"/>' +
@@ -110,7 +113,11 @@
   function lessonNo(id) { return parseInt(id.slice(1), 10); }
   function card(student, lessonId, slot, onFed) {
     var all = load(student), s = P.lessonState(all, lessonId), fed = s.fed[slot], d = info(lessonId, slot), st = P.stage(fed);
-    var pic = h('div', { class: 'pet-pic ' + st }); pic.innerHTML = art(lessonId, slot, fed);
+    var pic = h('div', { class: 'pet-pic ' + st });
+    var file = st === 'egg' ? 'egg-' + d.palKey + (fed >= 2 ? '-crack' : '') : d.file + '-' + st;
+    var img = h('img', { class: 'pet-svg pet-img', src: 'images/pets/' + file + '.png', alt: '', draggable: 'false' });
+    img.onerror = function () { pic.innerHTML = art(lessonId, slot, fed); };
+    pic.appendChild(img);
     var name = st === 'egg' ? '神秘恐龍蛋' : d.name;
     var hint = st === 'egg' ? '再吃 ' + (P.HATCH - fed) + ' 份就會孵出來' : st === 'baby' ? '再吃 ' + (P.GROWN - fed) + ' 份就長大了' : '長大了！';
     var bar = h('div', { class: 'pet-bar', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(P.GROWN), 'aria-valuenow': String(fed) },
