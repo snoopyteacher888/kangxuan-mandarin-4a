@@ -162,15 +162,19 @@
         if (/：/.test(n.nodeValue)) n.nodeValue = n.nodeValue.replace(/：/g, '︰');
         if (n.parentNode && n.parentNode.classList && n.parentNode.classList.contains('ws-tcy')) return;
         if (!/＿{2,}|（[　 ]*）|\d|…/.test(n.nodeValue)) return;
-        var frag = document.createDocumentFragment();
+        var frag = document.createDocumentFragment(), keep = null;
         n.nodeValue.split(/(＿{2,}|（[　 ]*）|\d+|…+)/).forEach(function (t) {
+          if (!t) return;
+          /* 空括號後面的標點跟括號放一起，不要自己掉到下一行（老師回報「。」單獨一行） */
+          if (keep && /^[。，、！？；：」]/.test(t)) { keep.appendChild(document.createTextNode(t.charAt(0))); t = t.slice(1); }
+          keep = null;
           if (!t) return;
           /* 數字直立（例如「第 1 課」的 1 不會躺下來） */
           if (/^\d+$/.test(t)) { frag.appendChild(h('span', { class: 'ws-tcy' }, t)); return; }
           /* 書寫線改實線；空括號加大（老師要求） */
           if (/^＿+$/.test(t)) frag.appendChild(h('span', { class: 'ws-vline', style: 'inline-size:' + Math.min(14, t.length * 0.9) + 'em' }));
           /* 空括號長度：寫號碼的（　）短一點，寫字、寫語詞的長一點（老師要求括號要夠大） */
-          else if (/^（/.test(t)) { var k = t.length - 2; frag.appendChild(h('span', { class: 'ws-vparen' }, '（', h('span', { class: 'ws-vparen-in', style: 'inline-size:' + (k <= 1 ? 1.8 : k === 2 ? 2.6 : Math.max(4, k * 1.2)) + 'em' }), '）')); }
+          else if (/^（/.test(t)) { var k = t.length - 2; keep = h('span', { class: 'ws-vkeep' }, h('span', { class: 'ws-vparen' }, '（', h('span', { class: 'ws-vparen-in', style: 'inline-size:' + (k <= 1 ? 1.8 : k === 2 ? 2.6 : Math.max(4, k * 1.2)) + 'em' }), '）')); frag.appendChild(keep); }
           /* 句型的「……」：直排時換成連在一起的點線（老師要求不要留空） */
           else if (/^…+$/.test(t)) frag.appendChild(h('span', { class: 'ws-vdots', style: 'inline-size:' + (t.length * 0.9) + 'em' }));
           else frag.appendChild(document.createTextNode(t));

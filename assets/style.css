@@ -1088,6 +1088,8 @@ html.zhuyin .plain-chars .pc { display: inline-block; width: 1em; overflow: hidd
 .ws-unlock input { font: inherit; padding: 4px 8px; width: 10em; }
 .ws-items.ws-key { columns: 2; }
 .ws-paper.ws-plain, .ws-paper.ws-plain * { font-family: var(--font) !important; }
+/* 直書：標點用有直排字形的字型，括號才會轉成直的（老師回報跑版） */
+.ws-paper.ws-vert.ws-plain, .ws-paper.ws-vert.ws-plain * { font-family: "Kai Punct", var(--font) !important; }
 .ws-paper.ws-land .ws-sheet { max-width: 297mm; }
 .ws-paper.ws-land .ws-items.ws-two { grid-template-columns: 1fr 1fr 1fr; }
 .ws-paper.ws-land .ws-items.ws-wide { display: grid; grid-template-columns: 1fr 1fr; column-gap: 1em; }
@@ -1298,3 +1300,4 @@ html.zhuyin .wz::before { content: attr(data-r); position: absolute; left: 0; to
 .wz-r { display: inline-block; margin-inline-start: -1.5em; clip-path: inset(-30% -30% -30% 66.6%); pointer-events: none; }
 .ws-vert .ws-vpage .wz-r { margin-inline-start: -1em; clip-path: inset(-30% -30% -30% 55%); }
 .ws-plain .wz-r { display: none; }
+.ws-vkeep { white-space: nowrap; }
