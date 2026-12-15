@@ -1496,3 +1496,6 @@ html.zhuyin .wz::before { content: attr(data-r); position: absolute; left: 0; to
 @keyframes ra-mini-in { 50% { transform: scale(1.5); } }
 .ra-pop.mini { width: 30px; height: 30px; }
 @media (prefers-reduced-motion: reduce) { .ra-mini.on { animation: none; } }
+/* 四到六年級：課文一律只有國字、不要注音（老師要求），就算老師設定打開注音也一樣 */
+html.zhuyin .reading, html.zhuyin .reading *, html.zhuyin .ra-text, html.zhuyin .ra-text *,
+html.zhuyin .hint-para, html.zhuyin .hint-para * { font-family: var(--font) !important; }
