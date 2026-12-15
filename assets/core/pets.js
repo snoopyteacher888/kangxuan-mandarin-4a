@@ -1,58 +1,80 @@
 /* 養恐龍（老師要求：讓學生透過養寵物增加學習動機）
-   每一課有 3 隻專屬恐龍，一開始是恐龍蛋。做完這一課的關卡會得到「這一課的」恐龍糧食：
-   - 第一次完成：得到的星星數就是糧食數（1～3 份），答對越多給越多
-   - 重玩拿到更多星星：補差額
-   - 沒進步：每天每關最多給 1 份鼓勵糧食（不能靠一直按同一關刷糧食）
-   學生自己按「餵牠」：吃到 4 份蛋會孵化成小恐龍，吃到 10 份長成大恐龍。
-   糧食和恐龍存在這台裝置（跟星星一樣）。 */
+   每一課有 3 顆恐龍蛋。做完這一課的關卡會得到這一課的食物（四種，老師定的規則）：
+   - 葉子：比較簡單的關卡給，成長 +1
+   - 莓果：比較難的關卡給，成長 +3（最快）
+     第一次完成：拿到幾顆星就給幾份；重玩拿到更多星星補差額；沒進步每天每關給 1 片鼓勵葉子
+   - 肉排：每一關第一次全部第一次就答對（100%）給 1 份，成長 +2
+   - 營養劑：有拿到食物時隨機掉落，答對率越高越容易掉；餵給還沒孵的蛋，孵出來就是閃亮的特殊恐龍（成長 +1）
+   成長 4 點蛋孵化、10 點長大。食物和恐龍存在這台裝置。 */
 (function (root, factory) {
   var m = factory();
   if (typeof module === 'object' && module.exports) module.exports = m;
   else { root.H3A = root.H3A || {}; root.H3A.pets = m; }
 })(this, function () {
   var HATCH = 4, GROWN = 10, PER_LESSON = 3;
+  var GROW = { leaf: 1, meat: 2, berry: 3, potion: 1 };
+  var KINDS = ['leaf', 'meat', 'berry', 'potion'];
+  /* 比較簡單的關卡給葉子，其他（較難的）給莓果 */
+  var EASY = ['read', 'listen', 'hanzi', 'vocab', 'charword', 'similar', 'review', 'feedback'];
+  var POTION_RATE = 0.4; /* 答對率 100% 時掉營養劑的機率 */
 
-  function blank() { return { food: 0, fed: [0, 0, 0], best: {}, daily: {} }; }
+  function foodFor(activity) { return EASY.indexOf(activity) >= 0 ? 'leaf' : 'berry'; }
   function lessonState(all, lessonId) {
-    var s = all[lessonId] || blank();
+    var s = all[lessonId] || {};
     if (!s.fed || s.fed.length !== PER_LESSON) s.fed = [0, 0, 0];
-    s.best = s.best || {}; s.daily = s.daily || {}; s.food = s.food || 0;
+    if (!s.special || s.special.length !== PER_LESSON) s.special = [false, false, false];
+    s.inv = s.inv || {}; KINDS.forEach(function (k) { s.inv[k] = s.inv[k] || 0; });
+    /* 舊版只有一種「糧食」：換成葉子 */
+    if (s.food) { s.inv.leaf += s.food; }
+    delete s.food;
+    s.best = s.best || {}; s.daily = s.daily || {}; s.perfect = s.perfect || {};
     return s;
   }
-  /* 做完一關：回傳這次得到幾份糧食，並更新狀態（不改原本的物件） */
-  function award(all, lessonId, activity, stars, today) {
+  function total(inv) { return KINDS.reduce(function (n, k) { return n + (inv[k] || 0); }, 0); }
+  /* 做完一關：回傳這次得到的食物 { leaf, berry, meat, potion }（不改原本的物件）
+     rate：第一次就答對的比例（沒有題目的關卡傳 0）；rand：測試時可以換掉 Math.random */
+  function award(all, lessonId, activity, stars, today, rate, rand) {
     all = JSON.parse(JSON.stringify(all || {}));
-    var s = lessonState(all, lessonId);
+    rand = rand || Math.random; rate = rate || 0;
+    var s = lessonState(all, lessonId), got = {};
     stars = Math.max(0, Math.min(3, stars || 0));
-    var before = s.best[activity] || 0, got = 0;
-    if (stars > before) { got = stars - before; s.best[activity] = stars; }
-    else if (stars > 0) {
-      var key = today + '|' + activity;
-      if (!s.daily[key]) { got = 1; }
+    var before = s.best[activity] || 0, day = today + '|' + activity;
+    if (stars > before) { got[foodFor(activity)] = stars - before; s.best[activity] = stars; }
+    else if (stars > 0 && !s.daily[day]) got.leaf = 1;
+    if (rate >= 1 && !s.perfect[activity]) { got.meat = 1; s.perfect[activity] = 1; }
+    if (total(got)) {
+      s.daily[day] = 1;
+      if (rate > 0 && rand() < POTION_RATE * rate) got.potion = 1;
     }
-    if (got) s.daily[today + '|' + activity] = 1;
-    /* 只留最近的每日紀錄，避免越存越多 */
-    Object.keys(s.daily).forEach(function (k) { if (k.slice(0, 10) !== today) delete s.daily[k]; });
-    s.food += got;
+    Object.keys(s.daily).forEach(function (k) { if (k.split('|')[0] !== today) delete s.daily[k]; });
+    Object.keys(got).forEach(function (k) { s.inv[k] += got[k]; });
     all[lessonId] = s;
-    return { all: all, got: got };
+    return { all: all, got: got, count: total(got) };
   }
-  /* 餵一隻：有糧食、還沒長大才餵得了 */
-  function feed(all, lessonId, idx) {
+  /* 能不能把這種食物餵給這一隻 */
+  function canFeed(s, idx, kind) {
+    if (!s.inv[kind] || s.fed[idx] >= GROWN) return false;
+    if (kind === 'potion') return stage(s.fed[idx]) === 'egg' && !s.special[idx];
+    return true;
+  }
+  function feed(all, lessonId, idx, kind) {
     all = JSON.parse(JSON.stringify(all || {}));
     var s = lessonState(all, lessonId);
-    if (s.food <= 0 || s.fed[idx] >= GROWN) return { all: all, ok: false };
+    kind = kind || 'leaf';
+    if (!canFeed(s, idx, kind)) return { all: all, ok: false };
     var before = stage(s.fed[idx]);
-    s.food -= 1; s.fed[idx] += 1;
+    s.inv[kind] -= 1;
+    if (kind === 'potion') s.special[idx] = true;
+    s.fed[idx] = Math.min(GROWN, s.fed[idx] + GROW[kind]);
     all[lessonId] = s;
-    return { all: all, ok: true, changed: stage(s.fed[idx]) !== before, stage: stage(s.fed[idx]) };
+    return { all: all, ok: true, kind: kind, changed: stage(s.fed[idx]) !== before, stage: stage(s.fed[idx]), special: s.special[idx] };
   }
   function stage(fed) { return fed >= GROWN ? 'adult' : fed >= HATCH ? 'baby' : 'egg'; }
-  /* 收集了幾隻（長大的才算） */
   function grownCount(all) {
     var n = 0;
     Object.keys(all || {}).forEach(function (id) { (all[id].fed || []).forEach(function (f) { if (f >= GROWN) n++; }); });
     return n;
   }
-  return { award: award, feed: feed, stage: stage, lessonState: lessonState, grownCount: grownCount, HATCH: HATCH, GROWN: GROWN, PER_LESSON: PER_LESSON };
+  return { award: award, feed: feed, canFeed: canFeed, stage: stage, lessonState: lessonState, grownCount: grownCount, foodFor: foodFor, total: total,
+    HATCH: HATCH, GROWN: GROWN, PER_LESSON: PER_LESSON, GROW: GROW, KINDS: KINDS };
 });

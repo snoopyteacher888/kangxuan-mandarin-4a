@@ -105,9 +105,9 @@
     berry: fsvg('<circle cx="14" cy="24" r="8" fill="#e85d75" stroke="#7a2636" stroke-width="2"/><circle cx="26" cy="24" r="8" fill="#e85d75" stroke="#7a2636" stroke-width="2"/><circle cx="20" cy="16" r="7" fill="#ef7389" stroke="#7a2636" stroke-width="2"/><path d="M20 9c0-3 2-5 5-5" stroke="#3d7a37" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M21 6c3-2 7-1 8 2-3 1-6 1-8-2z" fill="#7cc576" stroke="#3d7a37" stroke-width="1.6"/><circle cx="11" cy="21" r="1.6" fill="#fff" opacity=".7"/>')
   };
   var FOOD_NAME = { leaf: '葉子', meat: '肉排', potion: '營養劑', berry: '莓果' };
-  var KINDS = ['leaf', 'meat', 'potion', 'berry'];
-  var ACT_ORDER = ['hanzi', 'vocab', 'sentence', 'phrase', 'pattern', 'map', 'quiz', 'read', 'listen', 'charword', 'similar', 'idiom', 'rhetoric', 'review', 'test', 'feedback', 'redo', 'fix', 'challenge'];
-  function foodKind(activity) { var i = ACT_ORDER.indexOf(activity); return KINDS[(i < 0 ? 0 : i) % 4]; }
+  var FOOD_TIP = { leaf: '成長 +1', meat: '成長 +2', berry: '成長 +3', potion: '餵蛋會孵出閃亮恐龍' };
+  /* 簡單的關卡給葉子、較難的給莓果（規則在 core/pets.js） */
+  function foodKind(activity) { return P.foodFor(activity); }
   function foodIcon(kind, off) { var s = h('span', { class: 'food' + (off ? ' off' : '') }); s.innerHTML = FOODS[kind] || FOODS.leaf; return s; }
   /* 關卡卡片、結果頁：拿到幾份就亮幾個，其他是灰色 */
   function foodRow(n, activity, cls) {
@@ -126,7 +126,7 @@
   function lessonThumbs(student, lessonId) {
     var s = P.lessonState(load(student), lessonId), row = h('span', { class: 'home-dinos', 'aria-hidden': 'true' });
     for (var i = 0; i < P.PER_LESSON; i++) {
-      var st = P.stage(s.fed[i]), d = info(lessonId, i), box = h('span', { class: 'home-dino ' + (st === 'egg' ? 'sil' : st) });
+      var st = P.stage(s.fed[i]), d = info(lessonId, i), box = h('span', { class: 'home-dino ' + (st === 'egg' ? 'sil' : st) + (s.special[i] && st !== 'egg' ? ' special' : '') });
       (function (fed, slot) {
         petImg(box, d.file + '-' + (st === 'egg' ? 'adult' : st), function () { return art(lessonId, slot, fed < P.HATCH ? P.GROWN : fed); });
       })(s.fed[i], i);
@@ -138,50 +138,64 @@
   function load(student) { return H3A.store.get(key(student), {}); }
   function save(student, all) { H3A.store.set(key(student), all); }
 
-  /* 做完一關時呼叫（result.js）：回傳得到幾份糧食 */
-  function reward(student, lessonId, activity, stars) {
-    var r = P.award(load(student), lessonId, activity, stars, H3A.review.todayStr(new Date()));
+  /* 做完一關時呼叫（result.js）：回傳得到的食物 { leaf, berry, meat, potion } */
+  function reward(student, lessonId, activity, stars, rate) {
+    var r = P.award(load(student), lessonId, activity, stars, H3A.review.todayStr(new Date()), rate);
     save(student, r.all);
     return r.got;
   }
+  /* 結果頁：「得到 葉子×2、肉排×1」 */
+  function gotLine(got) {
+    var out = [];
+    P.KINDS.forEach(function (k) { if (got[k]) out.push(h('span', { class: 'got-one' }, foodIcon(k), ' ' + FOOD_NAME[k] + ' ×' + got[k])); });
+    return out;
+  }
 
   function lessonNo(id) { return parseInt(id.slice(1), 10); }
-  function card(student, lessonId, slot, onFed) {
-    var all = load(student), s = P.lessonState(all, lessonId), fed = s.fed[slot], d = info(lessonId, slot), st = P.stage(fed);
-    var pic = h('div', { class: 'pet-pic ' + st });
+  function card(student, lessonId, slot, onFed, kind) {
+    var all = load(student), s = P.lessonState(all, lessonId), fed = s.fed[slot], d = info(lessonId, slot), st = P.stage(fed), sp = s.special[slot];
+    var pic = h('div', { class: 'pet-pic ' + st + (sp ? ' special' : '') });
     var file = st === 'egg' ? 'egg-' + d.palKey + (fed >= 2 ? '-crack' : '') : d.file + '-' + st;
     petImg(pic, file, function () { return art(lessonId, slot, fed); });
-    var name = st === 'egg' ? '神秘恐龍蛋' : d.name;
-    var hint = st === 'egg' ? '再吃 ' + (P.HATCH - fed) + ' 份就會孵出來' : st === 'baby' ? '再吃 ' + (P.GROWN - fed) + ' 份就長大了' : '長大了！';
+    var name = st === 'egg' ? (sp ? '閃閃發光的蛋' : '神秘恐龍蛋') : (sp ? '閃亮' : '') + d.name;
+    var hint = st === 'egg' ? '再長 ' + (P.HATCH - fed) + ' 點就會孵出來' : st === 'baby' ? '再長 ' + (P.GROWN - fed) + ' 點就長大了' : '長大了！';
     var bar = h('div', { class: 'pet-bar', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(P.GROWN), 'aria-valuenow': String(fed) },
       h('span', { style: 'width:' + (fed * 100 / P.GROWN) + '%' }));
     var btn = st === 'adult' ? h('span', { class: 'pet-done' }, '⭐ 養大了') :
-      h('button', { type: 'button', class: 'btn-primary pet-feed', disabled: s.food <= 0 ? 'disabled' : null, onclick: function () {
-        var r = P.feed(load(student), lessonId, slot);
+      h('button', { type: 'button', class: 'btn-primary pet-feed', disabled: P.canFeed(s, slot, kind) ? null : 'disabled', onclick: function () {
+        var r = P.feed(load(student), lessonId, slot, kind);
         if (!r.ok) return;
         save(student, r.all);
         onFed(slot, r);
-      } }, foodIcon(), ' 餵牠');
+      } }, foodIcon(kind), ' 餵' + FOOD_NAME[kind]);
     return h('div', { class: 'pet-card', 'data-slot': String(slot) }, pic,
       h('div', { class: 'pet-name' }, name), bar, h('div', { class: 'pet-hint' }, fed + ' / ' + P.GROWN + '　' + hint), btn);
   }
   function section(student, meta, focus) {
     var box = h('section', { class: 'pet-lesson' + (focus ? ' focus' : ''), id: 'pets-' + meta.id });
+    var kind = null;
     function draw(slot, r) {
       H3A.ui.clear(box);
       var s = P.lessonState(load(student), meta.id);
-      box.appendChild(h('h3', {}, '第 ' + lessonNo(meta.id) + ' 課 ' + meta.title,
-        h('span', { class: 'food-count' + (s.food ? '' : ' none') }, foodIcon(), ' 糧食 ' + s.food + ' 份')));
-      if (!s.food && s.fed.every(function (f) { return f === 0; })) box.appendChild(h('p', { class: 'pet-tip' }, '做完這一課的關卡，就能拿到糧食來孵蛋喔！'));
+      /* 選要餵哪一種食物：預設第一種還有的 */
+      if (!kind || !s.inv[kind]) kind = P.KINDS.filter(function (k) { return s.inv[k]; })[0] || 'leaf';
+      box.appendChild(h('h3', {}, '第 ' + lessonNo(meta.id) + ' 課 ' + meta.title));
+      box.appendChild(h('div', { class: 'food-chips', role: 'radiogroup', 'aria-label': '選要餵的食物' }, P.KINDS.map(function (k) {
+        return h('button', { type: 'button', class: 'food-chip' + (k === kind ? ' on' : '') + (s.inv[k] ? '' : ' none'), role: 'radio', 'aria-checked': k === kind ? 'true' : 'false',
+          'data-kind': k, disabled: s.inv[k] ? null : 'disabled', onclick: function () { kind = k; draw(); } },
+          foodIcon(k), h('span', { class: 'chip-name' }, FOOD_NAME[k] + ' ' + s.inv[k]), h('span', { class: 'chip-tip' }, FOOD_TIP[k]));
+      })));
+      if (!P.total(s.inv) && s.fed.every(function (f) { return f === 0; })) box.appendChild(h('p', { class: 'pet-tip' }, '做完這一課的關卡，就能拿到食物來孵蛋喔！'));
       var row = h('div', { class: 'pet-row' });
-      for (var i = 0; i < P.PER_LESSON; i++) row.appendChild(card(student, meta.id, i, draw));
+      for (var i = 0; i < P.PER_LESSON; i++) row.appendChild(card(student, meta.id, i, draw, kind));
       box.appendChild(row);
       if (r) {
         var c = row.querySelector('[data-slot="' + slot + '"]');
         c.classList.add(r.changed ? 'grow' : 'munch');
         c.appendChild(h('span', { class: 'pet-heart', 'aria-hidden': 'true' }, '❤'));
-        var d = info(meta.id, slot), msg = !r.changed ? (r.stage === 'egg' ? '蛋動了一下！' : '好好吃！') :
-          r.stage === 'baby' ? '蛋孵出來了！是' + d.name + '！' : d.name + '長大了，你好棒！';
+        var d = info(meta.id, slot), nm = (r.special ? '閃亮' : '') + d.name;
+        var msg = r.kind === 'potion' ? '喝了營養劑，蛋閃閃發光！孵出來會是閃亮恐龍！' : !r.changed ? (r.stage === 'egg' ? '蛋動了一下！' : '好好吃！') :
+          r.stage === 'baby' ? '蛋孵出來了！是' + nm + '！' : nm + '長大了，你好棒！';
         var say = h('p', { class: 'pet-say' + (r.changed ? ' big' : ''), role: 'status' }, msg);
         box.insertBefore(say, row);
         if (r.changed) H3A.sfx.correct();
@@ -196,12 +210,13 @@
     var lessons = (root.H3A_LESSONS || []).filter(function (l) { return l.open; });
     var total = lessons.length * P.PER_LESSON, grown = P.grownCount(load(student));
     main.appendChild(h('div', { class: 'pet-top' },
-      h('p', {}, '做完關卡可以拿到那一課的糧食，答對越多拿越多。餵 ' + P.HATCH + ' 份蛋會孵出來，餵 ' + P.GROWN + ' 份恐龍就長大了！'),
+      h('p', {}, '做完關卡可以拿到那一課的食物，答對越多拿越多：簡單的關卡給葉子（+1），難的關卡給莓果（+3），全部答對給肉排（+2），還有機會掉營養劑，餵蛋會孵出閃亮恐龍！'),
+      h('p', {}, '長到 ' + P.HATCH + ' 點蛋會孵出來，長到 ' + P.GROWN + ' 點恐龍就長大了。'),
       h('p', { class: 'pet-count' }, '🏅 已經養大 ' + grown + ' / ' + total + ' 隻恐龍')));
     var focus = ctx.params && ctx.params.l;
     lessons.forEach(function (m) { main.appendChild(section(student, m, m.id === focus)); });
     if (focus) { var el = document.getElementById('pets-' + focus); if (el && el.scrollIntoView) setTimeout(function () { el.scrollIntoView({ block: 'start' }); }, 0); }
   }
   H3A.pages.pets = page;
-  H3A.petsUi = { reward: reward, art: art, info: info, foodIcon: foodIcon, foodKind: foodKind, foodRow: foodRow, lessonThumbs: lessonThumbs, load: load };
+  H3A.petsUi = { reward: reward, art: art, info: info, foodIcon: foodIcon, foodKind: foodKind, foodRow: foodRow, lessonThumbs: lessonThumbs, gotLine: gotLine, load: load };
 })(this);

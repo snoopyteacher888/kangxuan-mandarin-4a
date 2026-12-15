@@ -1319,3 +1319,22 @@ html.zhuyin .wz::before { content: attr(data-r); position: absolute; left: 0; to
 .home-tools .btn:hover { background: #FFF4E8; }
 .home-tools .pets-open { border-color: #5FB552; box-shadow: 0 3px 0 rgba(95, 181, 82, .3); }
 .home-tools .pets-open:hover { background: #EEF8EA; }
+
+/* 四種恐龍食物（老師定的規則）：選食物、閃亮恐龍 */
+.food-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 .7em; }
+.food-chip { display: grid; grid-template-columns: auto auto; grid-template-rows: auto auto; column-gap: .4em; align-items: center; text-align: left;
+  background: #fff; border: 2px solid #e8dcc2; border-radius: 14px; padding: .3em .8em .3em .5em; cursor: pointer; font: inherit; color: inherit; }
+.food-chip .food { grid-row: 1 / 3; width: 1.8em; height: 1.8em; }
+.food-chip .chip-name { font-weight: 700; }
+.food-chip .chip-tip { font-size: .75em; color: #8a7a60; }
+.food-chip.on { border-color: #5FB552; background: #EEF8EA; box-shadow: 0 0 0 3px #d8f0d2; }
+.food-chip.none { opacity: .45; cursor: default; }
+.pet-food .got-one { display: inline-flex; align-items: center; gap: 2px; margin: 0 .3em; }
+.pet-food .got-one .food { width: 1.5em; height: 1.5em; }
+/* 閃亮恐龍：金色光芒＋閃光 */
+.pet-pic.special, .home-dino.special { position: relative; }
+.pet-pic.special .pet-svg, .home-dino.special .pet-svg { filter: drop-shadow(0 0 4px #ffd34d) drop-shadow(0 0 10px #ffe58a); }
+.pet-pic.special::after, .home-dino.special::after { content: "✦"; position: absolute; top: 4%; right: 10%; color: #f4b400; font-size: 1.4em; animation: twinkle 1.6s ease-in-out infinite; }
+.home-dino.special::after { font-size: .8em; top: -4px; right: 0; }
+@keyframes twinkle { 0%, 100% { opacity: .3; transform: scale(.8); } 50% { opacity: 1; transform: scale(1.15); } }
+@media (prefers-reduced-motion: reduce) { .pet-pic.special::after, .home-dino.special::after { animation: none; } }
