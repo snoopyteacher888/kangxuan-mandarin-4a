@@ -70,3 +70,16 @@ test('舊版進度 ×4（孵出來的還是孵出來、長大的還是長大）�
   assert.deepEqual(P.lessonState({ L01: s }, 'L01').fed, [8, 20, 40]); /* 只換一次 */
   assert.equal(P.grownCount({ L01: { fed: [10, 4, 0] } }), 1);
 });
+test('朗讀課文：念對一段給迷你果實，湊滿給黃金果實，全部念完 3 顆；整課重念一遍每天再 1 顆', () => {
+  let r = P.readUnit({}, 'L01', 0, 5, 'd1'); assert.deepEqual(r.got, {}); assert.equal(r.done, 1); assert.equal(r.part, 0.6);
+  r = P.readUnit(r.all, 'L01', 0, 5, 'd1'); assert.equal(r.done, 1);
+  r = P.readUnit(r.all, 'L01', 3, 5, 'd1'); assert.deepEqual(r.got, { gold: 1 });
+  r = P.readUnit(r.all, 'L01', 1, 5, 'd1'); assert.deepEqual(r.got, {});
+  r = P.readUnit(r.all, 'L01', 2, 5, 'd1'); assert.deepEqual(r.got, { gold: 1 });
+  r = P.readUnit(r.all, 'L01', 4, 5, 'd1'); assert.deepEqual(r.got, { gold: 1 }); assert.equal(r.all.L01.inv.gold, 3);
+  for (let i = 0; i < 4; i++) { r = P.readUnit(r.all, 'L01', i, 5, 'd2'); assert.deepEqual(r.got, {}); }
+  r = P.readUnit(r.all, 'L01', 4, 5, 'd2'); assert.deepEqual(r.got, { gold: 1 });
+  r = P.readUnit(r.all, 'L01', 4, 5, 'd2'); assert.deepEqual(r.got, {});
+  assert.deepEqual(P.readState(r.all, 'L01', 5).done.length, 5);
+  assert.deepEqual(P.award(r.all, 'L01', 'readaloud', 3, 'd2', 1, () => 0).got, {});
+});

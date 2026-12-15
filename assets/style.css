@@ -1432,3 +1432,47 @@ html.zhuyin .wz::before { content: attr(data-r); position: absolute; left: 0; to
   .roam-dino, .roam-body, .roam-pic { animation: none !important; }
   .peek-r { transform: translateX(8%); }
 }
+/* 朗讀課文（老師要求）：一段一段念，念對的字變綠、沒念對的橘色，念對一段得到迷你果實 */
+.ra-intro { display: flex; align-items: flex-start; gap: 8px; font-size: 1.1rem; }
+.ra-intro p { margin: 0; flex: 1; }
+.ra-fruits { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin: 14px 0; padding: 10px 16px; background: #fffdf5; border: 3px solid #f2c94c; border-radius: 999px; }
+.ra-fruit { position: relative; width: 46px; height: 46px; display: inline-block; }
+.ra-fruit .food { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ra-fruit .food svg, .ra-fruit .food .food-ico { width: 100%; height: 100%; }
+.ra-fruit .ra-top { clip-path: inset(calc((1 - var(--f, 0)) * 100%) 0 0 0); transition: clip-path .6s ease-out; }
+.ra-fruit.full { animation: ra-full .6s ease-out; }
+@keyframes ra-full { 50% { transform: scale(1.3) rotate(-8deg); } }
+.ra-flabel { font-weight: 700; color: #7a5a00; }
+.ra-list { display: flex; flex-direction: column; gap: 16px; }
+.ra-unit { position: relative; background: #fff; border: 3px solid #eadfcd; border-radius: 18px; padding: 14px 18px; }
+.ra-unit.listening { border-color: #e8833a; box-shadow: 0 0 0 4px rgba(232, 131, 58, .18); }
+.ra-unit.done { border-color: #7cc576; background: #f6fcf3; }
+.ra-unit.just { animation: ra-just .9s ease-out; }
+@keyframes ra-just { 30% { transform: scale(1.02); box-shadow: 0 0 0 8px rgba(124, 197, 118, .3); } }
+.ra-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.ra-no { font-weight: 800; color: #8a6d4b; }
+.ra-badge { display: none; width: 26px; height: 26px; border-radius: 50%; background: #5cb85c; color: #fff; font-weight: 900; text-align: center; line-height: 26px; }
+.ra-unit.done .ra-badge { display: inline-block; }
+.ra-play { margin-left: auto; }
+.ra-text { font-size: 1.7rem; line-height: 2.1; letter-spacing: .06em; }
+.ra-sent { cursor: pointer; border-radius: 6px; }
+.ra-sent.reading { background: #fff2b3; }
+.ra-sent.ra-title { font-weight: 800; }
+.ra-c { border-bottom: 3px solid transparent; transition: color .2s, background .2s; }
+.ra-c.ok { color: #2f8a2a; }
+.ra-c.miss { color: #d9631e; background: #fff0e3; border-bottom-color: #f0a35e; }
+.ra-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 10px; }
+.ra-mic.listening { animation: pulse 1.2s ease-in-out infinite; }
+.ra-status { margin: 8px 0 0; font-size: 1.1rem; font-weight: 700; min-height: 1.4em; }
+.ra-unit.done .ra-status { color: #2f8a2a; }
+.ra-unit.retry .ra-status { color: #b5541a; }
+.ra-pop { position: absolute; top: 10px; right: 60px; width: 40px; height: 40px; pointer-events: none; animation: ra-pop 1.3s ease-out forwards; }
+.ra-pop.gold { width: 70px; height: 70px; }
+.ra-pop .food-ico, .ra-pop svg { width: 100%; height: 100%; }
+@keyframes ra-pop { 0% { opacity: 0; transform: scale(.3); } 25% { opacity: 1; transform: scale(1.3); } 60% { opacity: 1; transform: translateY(-30px) scale(1); } 100% { opacity: 0; transform: translateY(-120px) scale(.6); } }
+@media (max-width: 640px) { .ra-text { font-size: 1.4rem; } .ra-fruit { width: 38px; height: 38px; } }
+@media (prefers-reduced-motion: reduce) { .ra-unit.just, .ra-fruit.full, .ra-pop, .ra-mic.listening { animation: none; } }
+.ra-text.poem .ra-sent { display: block; }
+.ra-mic.mic-btn { min-width: 0; height: 64px; padding: 0 22px; border-radius: 999px; flex-direction: row; gap: 8px; font-size: 1.15rem; }
+.ra-mic.mic-btn .mic-icon { font-size: 1.5em; }
+.ra-mic.mic-btn .mic-label { font-size: 1em; }

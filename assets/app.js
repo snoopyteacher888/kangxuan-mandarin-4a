@@ -26,6 +26,8 @@
       return;
     }
     if (node.nodeType !== 1 || /^(SCRIPT|STYLE|TEXTAREA|INPUT)$/.test(node.nodeName)) return;
+    /* 朗讀課文一個字一個框，已經整句標好讀音（data-zy），不要再一個字一個字標 */
+    if (node.hasAttribute('data-zy')) return;
     for (var c = node.firstChild; c; c = c.nextSibling) walk(c);
   }
   H3A.applyZhuyin = function () {

@@ -1,0 +1,252 @@
+/* 朗讀課文（老師要求）：一課分成自然段，一段一段念。
+   - 每段都有 🔊，看不懂的字先聽；點句子也會念那一句
+   - 按 🎤 念，網站用語音辨識比對讀音（core/readcheck.js），念對的字變綠色
+   - 念對一段得到迷你果實，湊滿就是一顆黃金果實，整課念完共 3 顆
+   - 不能用語音辨識的裝置、全班上課：大人聽完按「念對了」 */
+(function (root) {
+  var H3A = root.H3A; var h = H3A.ui.h; var R = H3A.readcheck;
+
+  function Recognition() { return root.SpeechRecognition || root.webkitSpeechRecognition || null; }
+  var NO_MIC = ['not-allowed', 'service-not-allowed', 'audio-capture', 'language-not-supported'];
+
+  /* 讀音表點進來才下載 */
+  var tableP = null;
+  function loadTable() {
+    if (R.ready()) return Promise.resolve(true);
+    if (root.H3A_PINYIN) { R.setTable(root.H3A_PINYIN); return Promise.resolve(true); }
+    if (tableP) return tableP;
+    var me = document.querySelector('script[src*="assets/pages/readaloud.js"]');
+    var v = (me && /[?&]v=(\w+)/.exec(me.getAttribute('src')) || [])[1];
+    tableP = new Promise(function (resolve) {
+      var s = document.createElement('script');
+      s.src = 'data/pinyin.js' + (v ? '?v=' + v : '');
+      s.onload = function () { if (root.H3A_PINYIN) R.setTable(root.H3A_PINYIN); resolve(R.ready()); };
+      s.onerror = function () { tableP = null; resolve(false); };
+      document.head.appendChild(s);
+    });
+    return tableP;
+  }
+
+  /* 一個字一個框（有注音時先整句標好破音字讀音，讀音選擇子跟著前一個字） */
+  function charsOf(text, zy) {
+    var t = String(text).replace(/\n/g, ''), out = [];
+    if (zy) t = H3A.zhuyin.mark(t);
+    Array.from(t).forEach(function (c) {
+      var cp = c.codePointAt(0);
+      if (cp >= 0xE0100 && cp <= 0xE01EF && out.length) out[out.length - 1] += c; else out.push(c);
+    });
+    return out;
+  }
+
+  function fruitBar() {
+    var box = h('div', { class: 'ra-fruits', 'aria-live': 'polite' });
+    var slots = [0, 1, 2].map(function () {
+      var top = H3A.petsUi.foodIcon('gold'); top.classList.add('ra-top');
+      var el = h('span', { class: 'ra-fruit' }, H3A.petsUi.foodIcon('gold', true), top);
+      box.appendChild(el); return el;
+    });
+    var label = h('span', { class: 'ra-flabel' });
+    box.appendChild(label);
+    box.set = function (part, done, n) {
+      slots.forEach(function (el, i) {
+        var f = Math.max(0, Math.min(1, part - i));
+        el.style.setProperty('--f', f);
+        el.classList.toggle('full', f >= 1);
+      });
+      label.textContent = '念對 ' + done + ' / ' + n + ' 段　黃金果實 ' + Math.floor(part + 1e-9) + ' / 3';
+    };
+    return box;
+  }
+
+  H3A.pages.readaloud = function run(main, ctx) {
+    var student = ctx.student || 'guest', lessonId = ctx.lessonId;
+    var units = R.units(ctx.lesson), n = units.length;
+    var zy = document.documentElement.classList.contains('zhuyin');
+    var startedAt = Date.now(), rates = {}, passedNow = {}, finished = false;
+    var active = null; /* 正在念的那一段 */
+    var canHear = !!Recognition() && ctx.place !== 'school';
+    var bar = fruitBar();
+    var all = H3A.petsUi.load(student), st = H3A.pets.readState(all, lessonId, n);
+    bar.set(st.part, st.done.length, n);
+
+    H3A.ui.clear(main);
+    var intro = '一段一段念課文。不會念的字，先按 🔊 聽一聽，再按 🎤 自己念。念對了就會得到迷你果實，整課念完可以拿到 3 顆黃金果實！';
+    main.appendChild(h('div', { class: 'ra-intro' }, h('p', {}, intro), H3A.ui.speaker(intro.replace(/[🔊🎤]/g, ''), null)));
+    main.appendChild(bar);
+    var note = h('p', { class: 'notice ra-note', hidden: true });
+    main.appendChild(note);
+
+    function say(text, s) { return H3A.tts.speak(text, s); }
+    function playUnit(u, card) {
+      stopAll();
+      var k = 0, my = ++playToken;
+      (function next() {
+        if (my !== playToken) return;
+        card.querySelectorAll('.ra-sent').forEach(function (el, i) { el.classList.toggle('reading', i === k); });
+        if (k >= u.length) return;
+        var x = u[k++];
+        say(x.text.replace(/\n/g, '，'), x.say).then(function (ok) { if (ok) next(); else card.querySelectorAll('.ra-sent').forEach(function (el) { el.classList.remove('reading'); }); });
+      })();
+    }
+    var playToken = 0;
+    function stopAll() {
+      playToken++; H3A.tts.stop();
+      main.querySelectorAll('.ra-sent.reading').forEach(function (el) { el.classList.remove('reading'); });
+      if (active) active.cancel();
+    }
+
+    var list = h('div', { class: 'ra-list' });
+    units.forEach(function (u, idx) { list.appendChild(unitCard(u, idx)); });
+    main.appendChild(list);
+    var doneBtn = h('button', { type: 'button', class: 'btn-next', disabled: st.done.length < n ? 'disabled' : null, onclick: finish }, '整課念完了 ✔');
+    main.appendChild(h('div', { class: 'next-bar' }, doneBtn));
+
+    function finish() {
+      if (finished) return; finished = true; stopAll();
+      var ks = Object.keys(rates), avg = ks.length ? ks.reduce(function (a, k) { return a + rates[k]; }, 0) / ks.length : 1;
+      H3A.ui.finishActivity(main, ctx, 'readaloud', { items: [], firstTryRate: avg, stars: 3, score: Math.round(avg * 100),
+        durationSec: Math.round((Date.now() - startedAt) / 1000) }, function () { run(main, ctx); }, false);
+    }
+
+    function unitCard(u, idx) {
+      var cells = [], exp = [];
+      var para = h('div', { class: 'ra-text' + (ctx.lesson.poem ? ' poem' : ''), 'data-zy': '1' });
+      u.forEach(function (x) {
+        var sent = h('span', { class: 'ra-sent' + (x.title ? ' ra-title' : ''), title: '點一下聽這一句', onclick: function () { if (!active) { stopAll(); say(x.text.replace(/\n/g, '，'), x.say); } } });
+        var lines = String(x.text).split('\n');
+        lines.forEach(function (line, li) {
+          charsOf(line, zy).forEach(function (c) { var el = h('span', { class: 'ra-c' }, c); cells.push(el); exp.push(c); sent.appendChild(el); });
+          if (li < lines.length - 1) { sent.appendChild(h('br')); exp.push('\n'); cells.push(null); }
+        });
+        para.appendChild(sent);
+        if (x.title && !ctx.lesson.poem) para.appendChild(h('br'));
+      });
+      var done = st.done.indexOf(idx) >= 0;
+      var status = h('p', { class: 'ra-status', role: 'status' }, done ? '✅ 念對了！也可以再念一次。' : '');
+      var mic = h('button', { type: 'button', class: 'mic-btn ra-mic', onclick: toggle },
+        h('span', { class: 'mic-icon', 'aria-hidden': 'true' }, '🎤'), h('span', { class: 'mic-label' }, '我來念'));
+      var adult = h('button', { type: 'button', class: 'btn-secondary ra-adult', hidden: canHear ? true : null, onclick: function () { pass(null); } },
+        ctx.place === 'school' ? '👂 老師聽過了，念對了' : '👂 請大人聽你念，念對了按這裡');
+      if (!canHear) mic.hidden = true;
+      var card = h('section', { class: 'ra-unit' + (done ? ' done' : ''), 'data-unit': String(idx) },
+        h('div', { class: 'ra-head' }, h('span', { class: 'ra-no' }, '第 ' + (idx + 1) + ' 段'), h('span', { class: 'ra-badge', 'aria-hidden': 'true' }, '✓'),
+          h('button', { type: 'button', class: 'speaker ra-play', 'aria-label': '聽這一段', onclick: function () { playUnit(u, card); } }, '🔊')),
+        para, h('div', { class: 'ra-tools' }, mic, adult), status);
+
+      function paint(r, live) {
+        cells.forEach(function (el, i) {
+          if (!el) return;
+          el.classList.toggle('ok', r.hit[i] === true);
+          el.classList.toggle('miss', !live && r.hit[i] === false);
+        });
+      }
+      function clearPaint() { cells.forEach(function (el) { if (el) el.classList.remove('ok', 'miss'); }); }
+
+      /* 念一段：連續辨識，學生停下來想也不會中斷；按「念完了」才比對 */
+      function toggle() {
+        if (active && active.idx === idx) { active.stop(); return; }
+        stopAll();
+        loadTable().then(function (ok) {
+          if (!ok) { status.textContent = '網路不穩，讀音表下載不了，請再試一次。'; return; }
+          listen();
+        });
+      }
+      function setMic(on) {
+        mic.classList.toggle('listening', on);
+        mic.querySelector('.mic-label').textContent = on ? '念完了，按這裡' : '我來念';
+        card.classList.toggle('listening', on);
+      }
+      function listen() {
+        var Rec = Recognition(), acc = '', cur = '', rec = null, stopped = false, cancelled = false, fails = 0;
+        clearPaint(); card.classList.remove('retry');
+        status.textContent = '請大聲念這一段，念完按「念完了」。';
+        setMic(true);
+        var me = active = {
+          idx: idx,
+          stop: function () { stopped = true; if (rec) { try { rec.stop(); } catch (e) { end(); } } else end(); },
+          cancel: function () { cancelled = true; stopped = true; if (rec) { try { rec.abort(); } catch (e) {} } end(); }
+        };
+        function heard() { return acc + cur; }
+        function start() {
+          rec = new Rec();
+          rec.lang = 'zh-TW'; rec.continuous = true; rec.interimResults = true; rec.maxAlternatives = 1;
+          rec.onresult = function (e) {
+            var fin = '', tmp = '';
+            for (var i = 0; i < e.results.length; i++) {
+              var t = e.results[i][0] && e.results[i][0].transcript || '';
+              if (e.results[i].isFinal) fin += t; else tmp += t;
+            }
+            cur = fin + tmp; fails = 0;
+            paint(R.check(exp, heard()), true);
+          };
+          rec.onerror = function (e) {
+            if (NO_MIC.indexOf(e.error) >= 0) { cancelled = true; stopped = true; noMic(); }
+          };
+          rec.onend = function () {
+            acc += cur; cur = ''; rec = null;
+            /* 辨識服務停頓太久會自己結束：還沒按「念完了」就接著聽 */
+            if (!stopped && fails++ < 4) { try { start(); return; } catch (e) {} }
+            end();
+          };
+          rec.start();
+        }
+        var ended = false;
+        function end() {
+          if (ended) return; ended = true;
+          if (active === me) active = null;
+          setMic(false);
+          if (cancelled) { if (!card.classList.contains('done')) status.textContent = ''; clearPaint(); return; }
+          judge(heard());
+        }
+        try { start(); } catch (e) { cancelled = true; end(); noMic(); }
+      }
+      function judge(text) {
+        var r = R.check(exp, text);
+        paint(r, false);
+        if (!String(text).trim()) { status.textContent = '我沒聽到聲音，請靠近一點，再按 🎤 念一次。'; H3A.tts.speak('我沒聽到聲音，請再念一次'); return; }
+        if (r.pass) { pass(r); return; }
+        var miss = r.total - r.right;
+        card.classList.add('retry');
+        status.textContent = '念對 ' + r.right + ' / ' + r.total + ' 個字。橘色的 ' + miss + ' 個字再練習一下：點句子聽一聽，再按 🎤 念一次！';
+        H3A.tts.speak('橘色的字再練習一下，點句子聽一聽，再念一次');
+      }
+      function pass(r) {
+        if (r) rates[idx] = r.rate;
+        passedNow[idx] = true;
+        var was = card.classList.contains('done');
+        card.classList.add('done', 'just'); card.classList.remove('retry');
+        setTimeout(function () { card.classList.remove('just'); }, 1200);
+        var got = H3A.petsUi.readReward(student, lessonId, idx, n);
+        bar.set(got.part, got.done, n);
+        var msg = r ? '念對 ' + r.right + ' / ' + r.total + ' 個字，好棒！' : '念對了，好棒！';
+        if (!was) msg += '得到迷你果實！';
+        if (got.got.gold) msg += '湊成 ' + got.got.gold + ' 顆黃金果實！';
+        status.textContent = '✅ ' + msg;
+        pop(card, got.got.gold ? 'gold' : (was ? null : 'mini'));
+        H3A.sfx.correct(); H3A.tts.speak(msg);
+        doneBtn.disabled = got.done < n;
+        var allNow = Object.keys(passedNow).length >= n;
+        /* 第一次整課念完、或這次把每一段都念過了：自動到完成畫面 */
+        if (got.done >= n && (allNow || (!was && got.got.gold))) setTimeout(finish, 2600);
+        else {
+          var next = list.querySelector('.ra-unit:not(.done)');
+          if (next && !was) setTimeout(function () { next.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 1600);
+        }
+      }
+      function noMic() {
+        canHear = false;
+        main.querySelectorAll('.ra-mic').forEach(function (b) { b.hidden = true; });
+        main.querySelectorAll('.ra-adult').forEach(function (b) { b.hidden = false; });
+        note.hidden = false; note.textContent = '這台裝置不能聽你念（麥克風沒有開或不支援），請大人聽你念，念對了按「念對了」。';
+      }
+      return card;
+    }
+    /* 迷你果實／黃金果實從這一段飛到上面的果實列 */
+    function pop(card, kind) {
+      if (!kind) return;
+      var ico = H3A.petsUi.foodIcon('gold'); ico.classList.add('ra-pop', kind);
+      card.appendChild(ico);
+      setTimeout(function () { ico.remove(); }, 1400);
+    }
+  };
+})(this);
