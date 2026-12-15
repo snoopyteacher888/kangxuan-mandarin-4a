@@ -519,6 +519,7 @@
     return art.replace(/<svg[^>]*>/,s=>s+'<defs>'+defs+'</defs>')
   }
   function artwork(icon){
+    if(icon==='greens')return '<svg viewBox="0 0 100 100"><g fill="#559444" stroke="#357240" stroke-width="2"><ellipse cx="31" cy="64" rx="20" ry="12"/><ellipse cx="66" cy="62" rx="23" ry="14"/><ellipse cx="48" cy="55" rx="22" ry="16" fill="#83be50"/><path d="M18 53Q45 55 52 73Q27 76 18 53" fill="#b6d96a"/></g></svg>'
     if(natural[icon])return '<svg viewBox="0 0 100 100" stroke="none">'+natural[icon]+'</svg>' 
     if(icon==='🟫')return '<svg viewBox="0 0 100 100"><rect x="0" y="0" width="100" height="100" rx="6" stroke="#865036" stroke-width="3" fill="#d4894f"/><path d="M1 8Q1 1 7 1H96V13H1Z" fill="#ffc979"/><path d="M13 23H40M80 86H95" stroke="#edac73" stroke-width="5" stroke-linecap="round"/></svg>'
     const art=props[icon]||props[icon.replace(/\uFE0F/g,'')]
@@ -646,7 +647,7 @@
     if(x.idiom==='另眼相看'||x.idiom==='汗馬功勞')return {bg:'park',a:{kid:['👧',13,62,14],team:['👦',87,60,14],flag:['🏁',72,41,12],sweat:['💦',44,37,7,'h'],cup:['🏆',56,25,13,'h'],wow:['😮',87,60,14,'h','as:team']},s:[
       [x.idiom==='另眼相看'?'以前，小晴總是跑在最後面。':'接力賽最後一棒，輪到小晴了！',[move('kid',26,62)]],
       [x.idiom==='另眼相看'?'她每天練跑，不怕流汗。':'她滿頭大汗，還是拚命往前跑。',[move('kid',49,62),enter('sweat')]],
-      [x.idiom==='另眼相看'?'這次她第一個衝過終點，大家對她刮目相看！':'她替全班贏得冠軍，立下汗馬功勞。',[move('kid',71,62),['out','sweat'],...swap('team','wow'),enter('cup')]]]}
+      [x.idiom==='另眼相看'?'這次她第一個衝過終點，大家開始佩服她了！':'她替全班贏得冠軍，立下汗馬功勞。',[move('kid',71,62),['out','sweat'],...swap('team','wow'),enter('cup')]]]}
     if(x.idiom==='姍姍來遲'||x.idiom==='微乎其微'){
       const a={...A.a};delete a.snail;delete a.ant;return {...A,a,s:A.s.map(([line,acts])=>[line,acts.filter(act=>a[act[1]])])}
     }
@@ -701,15 +702,147 @@
     return new Promise(function (r) { a.onfinish = r; a.oncancel = r; });
   }
 
+  function arrange(x){
+    const name=x.idiom,A=JSON.parse(JSON.stringify(script(x))),a=A.a,feet={},front=new Set()
+    let decor=''
+    const pin=(k,y,plate=false)=>{
+      if(!a[k])return
+      a[k][2]=y;feet[k]={plate}
+      for(const [,acts] of A.s)for(const t of acts||[])if(t[1]===k){
+        if(t[0]==='mv')t[2][1]=y
+        if(['bob','jump','pop','wig','spin'].includes(t[0]))t[0]='shine'
+      }
+    }
+    function table(left,right,y,keys){
+      const w=right-left,h=93-y
+      decor+='<g transform="translate('+left+' '+y+')">'+
+      '<ellipse cx="'+w/2+'" cy="'+h+'" rx="'+w/2+'" ry="2" fill="#73432730"/>'+
+      [2,w-4].map(u=>'<rect x="'+u+'" y="3" width="2" height="'+(h-3)+'" fill="#874932" rx=".5"/>').join('')+
+      '<rect y="3" width="'+w+'" height="6" rx=".7" fill="#a35b38"/><path d="M0 4L3 -5H'+(w-3)+'L'+w+' 4Z" fill="#ffd49a" stroke="#b2774c" stroke-width=".34"/>'+
+      '<rect y="4" width="'+w+'" height="2.3" fill="#d6884f" rx=".5"/></g>'
+      for(const k of keys)if(a[k]){pin(k,y,/greens|🍰|🍪|🎂|🍑|🥟|🍇|🍲|🍵|🍚|🍎/.test(a[k][0]));front.add(k)}
+    }
+    if(name==='無與倫比'){
+      A.bg='room'
+      A.a={muffin:['🧁',16,57,12],ring:['🍩',36,57,12],cake:['🍰',58,57,16],pie:['🥧',81,57,13],award:['🏆',58,81,9,'h']}
+      for(const k in a)delete a[k]
+      Object.assign(a,A.a)
+      A.s=[['甜點比賽開始了，評審一一品嘗櫃裡的甜點。',[]],['吃到這塊草莓蛋糕時，大家都停下來，細細品嘗。',[['shine','cake']]],['評審都說：「蛋糕又香又軟，草莓也好甜！」',[['in','award']]],['大家都覺得，這塊蛋糕的美味，其他甜點都比不上。真是無與倫比！',[['shine','cake']]]]
+      decor='<rect y="48" width="100" height="52" fill="#91553d"/><rect x="2" y="64" width="96" height="34" rx="2" fill="#548e88"/><rect x="4" y="67" width="92" height="28" rx="1.5" fill="#366d6e" stroke="#84b9a3" stroke-width=".45"/><path d="M0 60L5 45H95L100 60Z" fill="#f5d7b3"/><path d="M0 60H100V63H0Z" fill="#ffedc9"/><rect x="5" y="13" width="90" height="46" rx="2" fill="#c8f5f5" fill-opacity=".42" stroke="#996347" stroke-width="1.6"/><path d="M6 16H94M6 19H94" stroke="#fff4c7" stroke-width="1.5"/><path d="M8 22H18L8 46ZM75 22H80L67 53H62Z" fill="#fff" opacity=".3"/><path d="M50 81H66V84H50Z" fill="#ffda93"/><path d="M51 84H65V86H51Z" fill="#b6784e"/>'
+      for(const k in A.a){pin(k,k==='award'?81:55,k!=='award');front.add(k)}
+    }else if(!daily(name)){
+      const tables={
+        出神入化:[28,94,'d1 d2 d3 d4'],壽比南山:[35,76,'cake peach'],粗茶淡飯:[43,86,'bowl tea'],養尊處優:[46,97,'cake grape'],適可而止:[24,75,'pc game'],守口如瓶:[43,91,'cake jar'],一廂情願:[39,72,'cake'],支吾其詞:[71,95,'cookie'],分身乏術:[69,96,'pot phone'],焦頭爛額:[66,91,'pot'],耳熟能詳:[36,65,'cake'],骨瘦如柴:[26,78,'item'],相敬如賓:[27,74,'tea'],良藥苦口:[10,70,'pill book'],水乳交融:[32,68,'cup'],引經據典:[42,83,'book b2'],爭先恐後:[74,98,'food'],抱殘守缺:[29,86,'old newp'],不翼而飛:[38,64,'pen'],心血來潮:[29,96,'bowl card pen'],孜孜不倦:[48,74,'book'],欲罷不能:[39,65,'book'],投其所好:[48,95,'gift book dino2'],賓至如歸:[39,61,'tea'],垂頭喪氣:[59,82,'paper'],飲水思源:[46,69,'cup'],德高望重:[53,75,'book'],笑裡藏刀:[24,88,'item'],口蜜腹劍:[24,88,'item'],弱肉強食:[24,88,'item'],搖尾乞憐:[56,79,'item'],一手遮天:[27,73,'news'],如影隨形:[80,99,'item'],上行下效:[26,86,'book book2'],目不識丁:[40,69,'book'],虛有其表:[32,68,'box'],同病相憐:[38,63,'med']
+      }
+      if(name==='兢兢業業'){
+        a.shelf=['shelf',76,56,32]
+        table(6,50,69,['b1','b2','b3'])
+        for(const [,acts] of A.s)for(const t of acts)if(t[0]==='mv')t[2][1]=61
+      }
+      if(name==='價值連城'){table(32,68,66,['vase']);delete a.eye;delete a.gem}
+      if(name==='得過且過'){front.add('sq');front.add('x');a.x[1]=44;a.x[2]=61}
+      if(name==='深思熟慮'){a.p3[1]=40;a.time[2]=63}
+      if(name==='粗茶淡飯'){
+        delete a.smile;a.bowl[1]=51;a.tea[1]=78
+        a.greens=['greens',65,62,10,'h']
+        A.s[1][1].push(['in','greens']);A.s[2][1]=[['bow','old']]
+        A.s[3][1]=[['shine','greens']]
+        tables[name][2]+=' greens'
+      }
+      if(name==='出神入化'){delete a.eyes;A.s[3][1]=[['bow','gm']]}
+      if(name==='適可而止'){
+        a.brother=['👦',15,60,14];front.add('brother');front.add('ball');a.ball[2]=82
+        A.s[2][1]=[['out','game'],['in','stop']]
+        A.s[3][1].push(['mv','brother',[68,60,1250]])
+      }
+      if(name==='戰戰兢兢'){delete a.table;a.gp=['👴',87,60,14]}
+      if(name==='後生可畏')table(36,60,70,['board'])
+      if(name==='壽比南山'){delete a.mt;a.gm[2]=55;a.gm[1]=55;tables[name][1]=72}
+      if(name==='耳熟能詳'){delete a.book;delete a.no}
+      if(name==='養尊處優'){a.broom[1]=24;pin('broom',82);front.add('broom')}
+      if(name==='如膠似漆'){a.lunch[3]=8}
+      if(name==='聚沙成塔'){
+        delete a.bag
+        for(const k of ['coin','c2']){a[k][2]=68;front.add(k)}
+      }
+      if(name==='亭亭玉立'||name==='相濡以沫'||name==='比比皆是'){
+        const sand=name!=='亭亭玉立'
+        decor+='<path d="M0 62 Q24 54 50 62T100 59V100H0Z" fill="#5ab6c9"/><path d="M0 64Q26 58 55 65T100 62V100H0Z" fill="'+(sand?'#f3d49d':'#89d8da')+'"/><path d="M8 71h9m46 13h15m5-13h6" stroke="#fff6" stroke-width="1" stroke-linecap="round"/>'
+        for(const [k,d] of Object.entries(a))if(/🪷|🐟|🐚|💧/.test(d[0])){front.add(k);if(d[0]!=='💧')pin(k,Math.max(79,d[2]+9))}
+      }
+      if(name==='另眼相看'||name==='汗馬功勞'){
+        a.flag[1]=60;a.flag[3]=17;a.team[1]=a.wow[1]=90
+        for(const [,acts] of A.s)for(const t of acts)if(t[0]==='mv'&&t[2][0]===71)t[2][0]=73
+      }
+      if(name==='弱肉強食')A.bg='school'
+      if(name==='掩耳盜鈴')a.bell[2]=51
+      if(name==='樂不可支'){delete a.ha;A.s.at(-1)[1].push(['jump','kid'])}
+      if(name==='後生可畏')delete a.wow
+      if(name==='恃才傲物')delete a.sad
+      if(name==='不翼而飛')delete a.desk
+      if(name==='分身乏術')a.phone[1]=89
+      if(name==='壽比南山')a.cake[1]=44
+      if(name==='養尊處優'){a.cake[1]=65;a.grape[1]=84;for(const [,acts] of A.s)for(const t of acts)if(t[0]==='mv'&&t[1]==='grape')t[2][0]=69}
+      if(name==='垂頭喪氣')a.x[2]=58
+      if(name==='抱殘守缺')a.no[2]=61
+      if(name==='德高望重')A.bg='home'
+      if(name==='如膠似漆'){delete a.glue;table(47,76,73,['lunch']);a.lunch[1]=62}
+      if(name==='甜言蜜語'){delete a.honey;a.candy[1]=29;a.candy[2]=61}
+      if(name==='掩耳盜鈴')decor+='<path d="M59 0V42" stroke="#815336" stroke-width=".7"/>'
+      if(name==='戰戰兢兢'){a.cup[2]=64;for(const [,acts] of A.s)for(const t of acts)if(t[1]==='cup'&&t[0]==='mv')t[2][1]=64}
+      if(name==='風雨無阻')for(const k of ['p1','p2','p3']){a[k][1]+=5;pin(k,71)}
+      if(name==='安居樂業'){a.bread[3]=6;a.bread[2]=57}
+      if(tables[name]){
+        const [l,r,ids]=tables[name],keys=ids.split(' ')
+        if(keys.some(k=>a[k]))table(l,r,69,keys)
+      }
+      if(A.bg==='desk'){
+        A.bg='home'
+        const keys=Object.keys(a).filter(k=>/📄|🎁|📚|✏|🐷|⏳|♟|♙/.test(a[k][0])&&a[k][2]>=40)
+        table(4,96,71,keys)
+        if(name==='原封不動')a.bow[2]=42
+        if(name==='深思熟慮'){
+          decor+='<path fill="#704a31" d="M30 76L35 55H72L78 76Z"/>'
+          for(let j=0;j<6;j++)for(let i=0;i<8;i++)if((i+j)%2===0)decor+='<rect x="'+(35+i*4.6)+'" y="'+(56+j*3.15)+'" width="4.6" height="3.15" fill="#efd29c"/>'
+          pin('p1',65);pin('p2',65);pin('p3',74)
+        }
+      }
+      for(const [k,d] of Object.entries(a)){
+        if(feet[k])continue
+        if(/🏠|🏡|🏪|🏫|🏢/.test(d[0])&&d[2]>=45)pin(k,69)
+        if(/🚗|🚙|🚒|🚓|🚚|🚌|🚲|🚆/.test(d[0])&&d[2]>=60&&name!=='潛移默化')pin(k,84)
+        if(/🌷|🌻|🌹|🌼|🌸|🌱|🥀|🌾/.test(d[0])&&d[2]>=55)pin(k,Math.min(94,Math.max(76,d[2]+d[3]*.7)))
+        if(/🗑|🛋|🛏|🪑|🗄|🎹|🎁|🧳|📦/.test(d[0])&&d[2]>=50&&!A.s.some(r=>r[1].some(t=>t[0]==='mv'&&t[1]===k)))pin(k,83)
+        if(/🏁|🚩/.test(d[0])&&A.bg==='park')pin(k,73)
+        if(d[0]==='🏆'&&d[2]<=50){
+          d[1]=name==="另眼相看"||name==="汗馬功勞"?16:d[1]<50?12:88;d[3]=9
+          table(d[1]-9,d[1]+9,69,[k])
+        }
+      }
+    }
+    for(const seg of A.s)seg[1]=seg[1].filter(t=>A.a[t[1]])
+    A.feet=feet;A.front=front;A.decor=decor?'<svg class="ia-set" style="z-index:2;pointer-events:none" viewBox="0 0 100 100" preserveAspectRatio="none">'+decor+'</svg>':''
+    return A
+  }
   function build(x) {
     x=H3A.ui.idiomEntry?H3A.ui.idiomEntry(x):x;
-    var A = script(x);
+    var A = arrange(x);
     var stage = h('div', { class: 'ia-stage ia-' + (A.bg || 'room'), role: 'img', 'aria-label': x.idiom + '的動畫' });
-    stage.innerHTML = landscape(A.bg);
+    stage.innerHTML = landscape(A.bg)+A.decor;
     var cap = h('div', { class: 'ia-cap', 'aria-live': 'polite' });
     var end = h('div', { class: 'ia-end', hidden: true }, h('strong', {}, x.idiom), h('span', {}, x.meaning));
     var actors = {};
     function place() {
+      if(stage.isConnected)for(const [k,foot] of Object.entries(A.feet)){
+        const o=actors[k],svg=o.el.querySelector('svg')
+        if(!svg||o.fitted)continue
+        const r=svg.getBBox(),v=svg.viewBox.baseVal
+        if(!r.height)continue
+        const bottom=r.y+r.height
+        o.el.style.marginTop=((v.y+v.height/2-bottom)/v.height)+'em'
+        svg.insertAdjacentHTML('afterbegin','<ellipse cx="50" cy="'+(bottom+3)+'" rx="45" ry="6" fill="#502414" opacity=".21" stroke="none"/>'+(foot.plate?'<ellipse cx="50" cy="'+(bottom-1)+'" rx="54" ry="10" fill="#fff8e9" stroke="#ab7963" stroke-width="1.4"/><ellipse cx="50" cy="'+(bottom-2)+'" rx="44" ry="6" fill="#e7d4be" stroke="none"/>':''))
+        o.fitted=true
+      }
       var w = stage.clientWidth || 480;
       Object.keys(actors).forEach(function (k) { actors[k].el.style.fontSize = Math.round(w * actors[k].size / 100) + 'px'; });
     }
@@ -720,6 +853,8 @@
         /* 'as:演員名'：換表情時穿一樣的衣服（例如小明變成 🤐） */
         var same = d.slice(4).filter(function (v) { return /^as:/.test(v); })[0];
         if (!o) { var ck = same ? same.slice(3) : k; o = actors[k] = { el: figure(ck, d[0], (A.a[ck] || [])[0]), size: d[3] }; if(o.el.classList.contains('ia-art') && (['shelf'].includes(d[0]) || (d[2]>=68 && /[🚗🏠🏡🚓🚚🚲🐕🧒🏪🌳🏫🏢🧸🍎📦]/u.test(d[0]))))o.el.classList.add('ia-floor');
+          if(A.front.has(k))o.el.style.zIndex=3;
+          if(A.feet[k])o.el.classList.remove('ia-floor');
           stage.appendChild(o.el); }
         o.el.getAnimations && o.el.getAnimations().forEach(function (an) { an.cancel(); });
         o.el.classList.remove("stepping"); o.x = d[1]; o.y = d[2];
@@ -743,6 +878,7 @@
           var from = { left: o.x + '%', top: o.y + '%' }, to = { left: arg[0] + '%', top: arg[1] + '%' };
           o.x = arg[0]; o.y = arg[1];
           return anim(el, [from, to], arg[2] || 1200, true).then(function () { if (run !== token) return; el.classList.remove('stepping'); el.style.left = to.left; el.style.top = to.top; });
+        case 'shine': return anim(el,[{filter:'brightness(1)'},{filter:'brightness(1.24) saturate(1.3)'},{filter:'brightness(1)'}],1100);
         case 'jump': return anim(el, [{ transform: b }, { transform: b + ' translateY(-30%)' }, { transform: b }, { transform: b + ' translateY(-30%)' }, { transform: b }], 900);
         case 'shake': return anim(el, [{ transform: b }, { transform: b + ' translateX(-8%)' }, { transform: b + ' translateX(8%)' }, { transform: b + ' translateX(-8%)' }, { transform: b }], 600);
         case 'wig': return anim(el, [{ transform: b }, { transform: b + ' rotate(-6deg)' }, { transform: b + ' rotate(6deg)' }, { transform: b + ' rotate(-6deg)' }, { transform: b }], 900);
