@@ -7,7 +7,8 @@
   var H3A = root.H3A; var h = H3A.ui.h; var R = H3A.readcheck;
 
   function Recognition() { return root.SpeechRecognition || root.webkitSpeechRecognition || null; }
-  var NO_MIC = ['not-allowed', 'service-not-allowed', 'audio-capture', 'language-not-supported'];
+  /* 只有「不准用麥克風、不支援」才改成請大人聽；其他（麥克風還在忙、網路）都可以再按一次重念 */
+  var NO_MIC = ['not-allowed', 'service-not-allowed', 'language-not-supported'];
 
   /* 讀音表點進來才下載 */
   var tableP = null;
@@ -153,7 +154,8 @@
       }
       function setMic(on) {
         mic.classList.toggle('listening', on);
-        mic.querySelector('.mic-label').textContent = on ? '念完了，按這裡' : '我來念';
+        mic.querySelector('.mic-label').textContent = on ? '念完了，按這裡' : card.classList.contains('retry') ? '再念一次' : '我來念';
+        mic.querySelector('.mic-icon').textContent = on || !card.classList.contains('retry') ? '🎤' : '🔁';
         card.classList.toggle('listening', on);
       }
       function listen() {
@@ -184,8 +186,8 @@
           };
           rec.onend = function () {
             acc += cur; cur = ''; rec = null;
-            /* 辨識服務停頓太久會自己結束：還沒按「念完了」就接著聽 */
-            if (!stopped && fails++ < 4) { try { start(); return; } catch (e) {} }
+            /* 辨識服務停頓太久會自己結束：還沒按「念完了」就接著聽（等一下再開，麥克風才放得開） */
+            if (!stopped && fails++ < 4) { setTimeout(function () { if (stopped) { end(); return; } try { start(); } catch (e) { end(); } }, 250); return; }
             end();
           };
           rec.start();
@@ -198,23 +200,28 @@
           if (cancelled) { if (!card.classList.contains('done')) status.textContent = ''; clearPaint(); return; }
           judge(heard());
         }
-        try { start(); } catch (e) { cancelled = true; end(); noMic(); }
+        try { start(); } catch (e) {
+          /* 上一次的麥克風還沒關好：等一下自動再試一次，還是不行就請學生再按一次 */
+          setTimeout(function () {
+            try { start(); } catch (e2) { cancelled = true; end(); status.textContent = '麥克風還沒準備好，請再按一次 🎤。'; }
+          }, 400);
+        }
       }
       function judge(text) {
         var r = R.check(exp, text);
         paint(r, false);
-        if (!String(text).trim()) { status.textContent = '我沒聽到聲音，請靠近一點，再按 🎤 念一次。'; H3A.tts.speak('我沒聽到聲音，請再念一次'); return; }
+        if (!String(text).trim()) { card.classList.add('retry'); setMic(false); status.textContent = '我沒聽到聲音，請靠近一點，再按「再念一次」。'; H3A.tts.speak('我沒聽到聲音，請再念一次'); return; }
         if (r.pass) { pass(r); return; }
         var miss = r.total - r.right;
-        card.classList.add('retry');
-        status.textContent = '念對 ' + r.right + ' / ' + r.total + ' 個字。橘色的 ' + miss + ' 個字再練習一下：點句子聽一聽，再按 🎤 念一次！';
+        card.classList.add('retry'); setMic(false);
+        status.textContent = '念對 ' + r.right + ' / ' + r.total + ' 個字。橘色的 ' + miss + ' 個字再練習一下：點句子聽一聽，再按「🔁 再念一次」！';
         H3A.tts.speak('橘色的字再練習一下，點句子聽一聽，再念一次');
       }
       function pass(r) {
         if (r) rates[idx] = r.rate;
         passedNow[idx] = true;
         var was = card.classList.contains('done');
-        card.classList.add('done', 'just'); card.classList.remove('retry');
+        card.classList.add('done', 'just'); card.classList.remove('retry'); setMic(false);
         setTimeout(function () { card.classList.remove('just'); }, 1200);
         var got = H3A.petsUi.readReward(student, lessonId, idx, n);
         bar.set(got.part, got.done, n);
