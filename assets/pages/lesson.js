@@ -69,7 +69,7 @@
             H3A.ui.sayable(h('h3', { class: 'lc-name' }, name), name + '。' + c.desc)),
           h('p', { class: 'lc-desc' }, c.desc),
           h('div', { class: 'lc-status' }, status ? h('span', {}, status) :
-            h('span', { class: 'lc-stars', 'aria-label': n + ' 顆星' }, [0, 1, 2].map(function (i) { return h('span', { class: i < n ? 'on' : '' }, '★'); }))),
+            h('span', { class: 'lc-stars', 'aria-label': n + ' 顆星' }, [0, 1, 2].map(function (i) { return h('span', { class: i < n ? 'on' : '' }, i < n ? '⭐' : '☆') /* 還沒拿到的星星是灰色（老師回報：沒作答卻有三顆星） */; }))),
           h('button', { type: 'button', class: 'lc-go', 'data-activity': c.a, disabled: c.a === 'review' && !dueCount, onclick: go }, '開始 →')));
       });
       if (grid.childNodes.length) main.appendChild(h('section', { class: 'menu-section' }, h('h2', { class: 'menu-title' }, sec.title), grid));
