@@ -106,7 +106,7 @@
     var quick = calm();
     timeline.forEach(function (t) { timers.push(setTimeout(function () { ov.classList.add(t[1]); if (t[2]) t[2](); }, quick ? 0 : t[0])); });
     var end = quick ? 0 : timeline[timeline.length - 1][0];
-    timers.push(setTimeout(function () { ov.classList.add('show-text'); ok.focus(); H3A.sfx.correct(); H3A.tts.speak(msg); }, end));
+    timers.push(setTimeout(function () { ov.classList.add('show-text'); ok.focus(); H3A.sfx.correct(); }, end));
   }
   /* 孵化：蛋搖晃 → 裂痕 → 閃光、蛋殼上半飛走 → 小恐龍跳出來 */
   function hatchShow(lessonId, slot, special, msg, onClose) {
@@ -192,7 +192,7 @@
           c.appendChild(h('span', { class: 'pet-plus', 'aria-hidden': 'true' }, '+' + P.GROW[r.kind]));
           if (r.kind !== 'potion') c.appendChild(h('span', { class: 'pet-crumbs', 'aria-hidden': 'true' }, h('i'), h('i'), h('i'), h('i')));
           box.insertBefore(h('p', { class: 'pet-say', role: 'status' }, msg), row);
-          H3A.tts.speak(msg);
+          H3A.sfx.correct();
         }
       }
     }
