@@ -12,6 +12,7 @@
         (waiting ? (graded.length ? '，' : '') + waiting + ' 題等老師批改' : '') : '讀完了！';
     var praise = summary.stars === 3 ? '太棒了！' : summary.stars === 2 ? '很不錯！' : '完成了，你很努力！';
     main.appendChild(h('div', { class: 'result' },
+      H3A.petsUi && extra.act ? H3A.petsUi.foodRow(summary.stars, extra.act, 'result-stars') :
       h('div', { class: 'result-stars', 'aria-label': summary.stars + ' 顆星' }, stars),
       h('h2', {}, praise, H3A.ui.speaker(praise + line, null)),
       h('p', {}, line),
@@ -21,7 +22,7 @@
           extra.backText || '回到第 ' + parseInt(ctx.lessonId.slice(1), 10) + ' 課'))));
     /* 養恐龍：這次拿到的糧食 */
     if (extra.food) main.querySelector('.result').insertBefore(h('div', { class: 'pet-food' },
-      H3A.petsUi.foodIcon(), ' 得到 ' + extra.food + ' 份恐龍糧食！',
+      H3A.petsUi.foodIcon(H3A.petsUi.foodKind(extra.act)), ' 得到 ' + extra.food + ' 份恐龍糧食！',
       h('button', { type: 'button', class: 'btn-secondary pet-go', onclick: function () { ctx.go('#/pets/' + ctx.lessonId); } }, '🦕 去餵恐龍')),
       main.querySelector('.result-actions'));
     H3A.sfx.correct();
@@ -38,7 +39,7 @@
     if (extra && extra.starKey) H3A.session.saveStars(ctx.student, ctx.lessonId, extra.starKey, summary.stars);
     H3A.api.submit(H3A.ui.buildRecord(ctx, activity, summary));
     var food = H3A.petsUi ? H3A.petsUi.reward(ctx.student || 'guest', ctx.lessonId, activity, summary.stars) : 0;
-    var ex = {}; Object.keys(extra || {}).forEach(function (k) { ex[k] = extra[k]; }); ex.food = food; extra = ex;
+    var ex = {}; Object.keys(extra || {}).forEach(function (k) { ex[k] = extra[k]; }); ex.food = food; ex.act = activity; extra = ex;
     showResult(main, ctx, summary, again, extra);
   }
   /* 答錯（或用了提示）的題目記進這個學生自己的錯題複習 */

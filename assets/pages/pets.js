@@ -96,9 +96,44 @@
     else inner = '<ellipse cx="60" cy="93" rx="44" ry="4" fill="#000" opacity=".08"/>' + dino(d.species, d.pal);
     return '<svg class="pet-svg" viewBox="0 0 120 100" aria-hidden="true">' + inner + '</svg>';
   }
-  var FOOD = '<svg class="food-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20 C4 10 10 4 20 4 C20 14 14 20 4 20Z" fill="#7cc576" stroke="#3d7a37" stroke-width="1.6"/><path d="M5 19 L15 9" stroke="#3d7a37" stroke-width="1.4" stroke-linecap="round"/></svg>';
-  function foodIcon() { var s = h('span', { class: 'food' }); s.innerHTML = FOOD; return s; }
+  /* 四種恐龍食物（老師要求四種都保留）：每個關卡固定一種，取代原本的星星 */
+  function fsvg(x) { return '<svg class="food-ico" viewBox="0 0 40 40" aria-hidden="true">' + x + '</svg>'; }
+  var FOODS = {
+    leaf: fsvg('<path d="M7 33 C7 16 17 7 33 7 C33 24 24 33 7 33Z" fill="#7cc576" stroke="#3d7a37" stroke-width="2.2"/><path d="M9 31 L25 15" stroke="#3d7a37" stroke-width="2" stroke-linecap="round"/>'),
+    meat: fsvg('<path d="M13 27 L7 33" stroke="#7a3a22" stroke-width="7" stroke-linecap="round"/><path d="M13 27 L7 33" stroke="#fff6e6" stroke-width="3.5" stroke-linecap="round"/><circle cx="6" cy="31" r="3" fill="#fff6e6" stroke="#7a3a22" stroke-width="1.8"/><circle cx="9" cy="35" r="3" fill="#fff6e6" stroke="#7a3a22" stroke-width="1.8"/><ellipse cx="23" cy="17" rx="12" ry="10" transform="rotate(-40 23 17)" fill="#d9724a" stroke="#7a3a22" stroke-width="2.2"/><path d="M19 11c3-3 8-3 10 0" stroke="#f6b896" stroke-width="2.5" fill="none" stroke-linecap="round"/>'),
+    potion: fsvg('<rect x="16" y="4" width="8" height="6" rx="2" fill="#c9a36b" stroke="#5a4632" stroke-width="2"/><path d="M15 10h10v5l6 8c2 4 0 11-6 11H15c-6 0-8-7-6-11l6-8z" fill="#e6f4ff" stroke="#5a4632" stroke-width="2" stroke-linejoin="round"/><path d="M10 25c4-2 7 2 10 0s7-2 10 0c0 5-2 8-5 8H15c-3 0-5-3-5-8z" fill="#7fd0ff"/><path d="M20 30c-3-2-5-4-5-6 0-2 3-3 5-1 2-2 5-1 5 1 0 2-2 4-5 6z" fill="#ff6b8a"/>'),
+    berry: fsvg('<circle cx="14" cy="24" r="8" fill="#e85d75" stroke="#7a2636" stroke-width="2"/><circle cx="26" cy="24" r="8" fill="#e85d75" stroke="#7a2636" stroke-width="2"/><circle cx="20" cy="16" r="7" fill="#ef7389" stroke="#7a2636" stroke-width="2"/><path d="M20 9c0-3 2-5 5-5" stroke="#3d7a37" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M21 6c3-2 7-1 8 2-3 1-6 1-8-2z" fill="#7cc576" stroke="#3d7a37" stroke-width="1.6"/><circle cx="11" cy="21" r="1.6" fill="#fff" opacity=".7"/>')
+  };
+  var FOOD_NAME = { leaf: '葉子', meat: '肉排', potion: '營養劑', berry: '莓果' };
+  var KINDS = ['leaf', 'meat', 'potion', 'berry'];
+  var ACT_ORDER = ['hanzi', 'vocab', 'sentence', 'phrase', 'pattern', 'map', 'quiz', 'read', 'listen', 'charword', 'similar', 'idiom', 'rhetoric', 'review', 'test', 'feedback', 'redo', 'fix', 'challenge'];
+  function foodKind(activity) { var i = ACT_ORDER.indexOf(activity); return KINDS[(i < 0 ? 0 : i) % 4]; }
+  function foodIcon(kind, off) { var s = h('span', { class: 'food' + (off ? ' off' : '') }); s.innerHTML = FOODS[kind] || FOODS.leaf; return s; }
+  /* 關卡卡片、結果頁：拿到幾份就亮幾個，其他是灰色 */
+  function foodRow(n, activity, cls) {
+    var k = foodKind(activity);
+    return h('span', { class: (cls || 'lc-stars') + ' food-row', 'aria-label': '拿到 ' + n + ' 份' + FOOD_NAME[k] },
+      [0, 1, 2].map(function (i) { var f = foodIcon(k, i >= n); if (i < n) f.classList.add('on'); return f; }));
+  }
 
+  /* 有 Gemini 畫的圖就用圖，沒有就用程式畫的 */
+  function petImg(box, file, fallback) {
+    var img = h('img', { class: 'pet-svg pet-img', src: 'images/pets/' + file + '.png', alt: '', draggable: 'false' });
+    img.onerror = function () { box.innerHTML = fallback(); };
+    box.appendChild(img);
+  }
+  /* 首頁每一課的格子：3 隻恐龍，還沒孵出來的是剪影（老師要求） */
+  function lessonThumbs(student, lessonId) {
+    var s = P.lessonState(load(student), lessonId), row = h('span', { class: 'home-dinos', 'aria-hidden': 'true' });
+    for (var i = 0; i < P.PER_LESSON; i++) {
+      var st = P.stage(s.fed[i]), d = info(lessonId, i), box = h('span', { class: 'home-dino ' + (st === 'egg' ? 'sil' : st) });
+      (function (fed, slot) {
+        petImg(box, d.file + '-' + (st === 'egg' ? 'adult' : st), function () { return art(lessonId, slot, fed < P.HATCH ? P.GROWN : fed); });
+      })(s.fed[i], i);
+      row.appendChild(box);
+    }
+    return row;
+  }
   function key(student) { return 'pets.' + (student || 'guest'); }
   function load(student) { return H3A.store.get(key(student), {}); }
   function save(student, all) { H3A.store.set(key(student), all); }
@@ -115,9 +150,7 @@
     var all = load(student), s = P.lessonState(all, lessonId), fed = s.fed[slot], d = info(lessonId, slot), st = P.stage(fed);
     var pic = h('div', { class: 'pet-pic ' + st });
     var file = st === 'egg' ? 'egg-' + d.palKey + (fed >= 2 ? '-crack' : '') : d.file + '-' + st;
-    var img = h('img', { class: 'pet-svg pet-img', src: 'images/pets/' + file + '.png', alt: '', draggable: 'false' });
-    img.onerror = function () { pic.innerHTML = art(lessonId, slot, fed); };
-    pic.appendChild(img);
+    petImg(pic, file, function () { return art(lessonId, slot, fed); });
     var name = st === 'egg' ? '神秘恐龍蛋' : d.name;
     var hint = st === 'egg' ? '再吃 ' + (P.HATCH - fed) + ' 份就會孵出來' : st === 'baby' ? '再吃 ' + (P.GROWN - fed) + ' 份就長大了' : '長大了！';
     var bar = h('div', { class: 'pet-bar', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(P.GROWN), 'aria-valuenow': String(fed) },
@@ -170,5 +203,5 @@
     if (focus) { var el = document.getElementById('pets-' + focus); if (el && el.scrollIntoView) setTimeout(function () { el.scrollIntoView({ block: 'start' }); }, 0); }
   }
   H3A.pages.pets = page;
-  H3A.petsUi = { reward: reward, art: art, info: info, foodIcon: foodIcon, load: load };
+  H3A.petsUi = { reward: reward, art: art, info: info, foodIcon: foodIcon, foodKind: foodKind, foodRow: foodRow, lessonThumbs: lessonThumbs, load: load };
 })(this);

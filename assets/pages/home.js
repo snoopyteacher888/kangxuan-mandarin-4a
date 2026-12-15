@@ -7,13 +7,14 @@
   H3A.pages.activityTitle = function (a) { return NAMES[a] || ''; };
   H3A.pages.home = function (main, ctx) {
     var grid = h('div', { class: 'lesson-grid' });
+    var petWho = ctx.settings.mode === 'class' ? 'class' : (ctx.settings.student || 'guest');
     (root.H3A_LESSONS || []).forEach(function (l) {
       var n = parseInt(l.id.slice(1), 10);
       grid.appendChild(h('button', {
         type: 'button', class: 'lesson-card' + (l.open ? '' : ' is-closed'), disabled: !l.open, 'data-lesson': l.id,
         onclick: function () { ctx.go('#/' + l.id); }
       }, h('span', { class: 'lesson-no' }, '第 ' + n + ' 課'), h('span', { class: 'lesson-name' }, l.title),
-        l.open ? null : h('span', { class: 'soon' }, '即將推出')));
+        l.open ? (H3A.petsUi ? H3A.petsUi.lessonThumbs(petWho, l.id) : null) : h('span', { class: 'soon' }, '即將推出')));
     });
     main.appendChild(grid);
     /* 老師批改過的課次，課次卡上出現「老師已批改」；有退回的句子再加「要修改」 */
