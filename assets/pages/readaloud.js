@@ -122,7 +122,7 @@
         if (x.title && !ctx.lesson.poem) para.appendChild(h('br'));
       });
       var done = st.done.indexOf(idx) >= 0;
-      var status = h('p', { class: 'ra-status', role: 'status' }, done ? '✅ 念對了！也可以再念一次。' : '');
+      var status = h('p', { class: 'ra-status', role: 'status' });
       var mic = h('button', { type: 'button', class: 'mic-btn ra-mic', onclick: toggle },
         h('span', { class: 'mic-icon', 'aria-hidden': 'true' }, '🎤'), h('span', { class: 'mic-label' }, '我來念'));
       var adult = h('button', { type: 'button', class: 'btn-secondary ra-adult', hidden: canHear ? true : null, onclick: function () { pass(null); } },
@@ -218,12 +218,11 @@
         setTimeout(function () { card.classList.remove('just'); }, 1200);
         var got = H3A.petsUi.readReward(student, lessonId, idx, n);
         bar.set(got.part, got.done, n);
-        var msg = r ? '念對 ' + r.right + ' / ' + r.total + ' 個字，好棒！' : '念對了，好棒！';
-        if (!was) msg += '得到迷你果實！';
-        if (got.got.gold) msg += '湊成 ' + got.got.gold + ' 顆黃金果實！';
-        status.textContent = '✅ ' + msg;
+        /* 念對了：不出現文字、不念出來，只有音效和大煙火（老師要求） */
+        status.textContent = '';
+        fireworks(got.got.gold ? 5 : 3);
         pop(card, got.got.gold ? 'gold' : (was ? null : 'mini'));
-        H3A.sfx.correct(); H3A.tts.speak(msg);
+        H3A.sfx.correct();
         doneBtn.disabled = got.done < n;
         var allNow = Object.keys(passedNow).length >= n;
         /* 第一次整課念完、或這次把每一段都念過了：自動到完成畫面 */
@@ -240,6 +239,20 @@
         note.hidden = false; note.textContent = '這台裝置不能聽你念（麥克風沒有開或不支援），請大人聽你念，念對了按「念對了」。';
       }
       return card;
+    }
+    /* 大大的煙火：畫面上幾個地方接連炸開 */
+    function fireworks(n) {
+      if (root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      var colors = ['#ffd34d', '#ff6b8a', '#7fd0ff', '#9be07f', '#c9a6ff', '#ff9f43'];
+      var sky = h('div', { class: 'ra-sky', 'aria-hidden': 'true' });
+      for (var b = 0; b < n; b++) {
+        var burst = h('div', { class: 'ra-burst', style: 'left:' + (15 + Math.random() * 70) + '%;top:' + (18 + Math.random() * 45) + '%;--t:' + (b * 0.28) + 's' });
+        var c = colors[b % colors.length], c2 = colors[(b + 2) % colors.length];
+        for (var i = 0; i < 24; i++) burst.appendChild(h('i', { style: '--a:' + (i * 15) + 'deg;--d:' + (160 + (i % 3) * 60) + 'px;background:' + (i % 2 ? c : c2) }));
+        sky.appendChild(burst);
+      }
+      document.body.appendChild(sky);
+      setTimeout(function () { sky.remove(); }, 2200 + n * 280);
     }
     /* 迷你果實／黃金果實從這一段飛到上面的果實列 */
     function pop(card, kind) {
