@@ -262,7 +262,8 @@
   H3A.pages.worksheet = function (main, ctx) {
     var list = lessonsWithWords();
     if (!list.length) { main.appendChild(h('p', { class: 'notice' }, '還沒有可以印的課次。')); return; }
-    var state = { id: (ctx.params && ctx.params.l) || list[0].id, keys: null, answers: true, zhuyin: false, land: false, seed: 1, lesson: null, locked: false, level: 'high', title: true, vert: false };
+    var state = { id: (ctx.params && ctx.params.l) || list[0].id, keys: null, answers: true, zhuyin: false, land: false, seed: 1, lesson: null, locked: false, level: 'high', title: true, vert: true };
+    /* 老師只用直書（像考卷，A4 橫印），直式、橫式兩種版面拿掉了 */
     if (!list.some(function (l) { return l.id === state.id; })) state.id = list[0].id;
     var controls = h('div', { class: 'ws-controls' });
     var preview = h('div', { class: 'ws-preview' });
@@ -361,9 +362,7 @@
       controls.appendChild(h('div', { class: 'ws-row' },
         check('附參考答案（另一頁）', state.answers, function (on) { state.answers = on; }),
         check('印標題（年級、第幾課）', state.title, function (on) { state.title = on; }, { class: 'ws-titlebox' }),
-        check('印注音', state.zhuyin, function (on) { state.zhuyin = on; }),
-        check('橫式（A4 橫印）', state.land, function (on) { state.land = on; }, { class: 'ws-landbox' }),
-        check('直書（像考卷，A4 橫印）', state.vert, function (on) { state.vert = on; }, { class: 'ws-vertbox' })));
+        check('印注音', state.zhuyin, function (on) { state.zhuyin = on; })));
       controls.appendChild(h('div', { class: 'ws-row' },
         h('button', { type: 'button', class: 'btn btn-primary ws-print', onclick: function () { root.print(); } }, '🖨️ 列印'),
         h('button', { type: 'button', class: 'btn ws-shuffle', onclick: function () { state.seed += 1; draw(); } }, '🔀 換一份題目'),

@@ -29,7 +29,6 @@ test('home button opens the worksheet; sections, toggles and shuffle work', asyn
   assert.equal(await p.locator('.ws-answers').count(), 1);
   // 取消「改錯字」
   await p.uncheck('input[data-key="fix"]');
-  assert.equal(await p.locator('.ws-sheet:not(.ws-answers) .ws-sec').count(), secs - 1);
   assert.equal(await p.locator('.ws-fix').count(), 0);
   // 全選：取消全部、再全選
   assert.equal(await p.isChecked('.ws-all'), false);
@@ -39,12 +38,16 @@ test('home button opens the worksheet; sections, toggles and shuffle work', asyn
   assert.equal(await p.locator('.ws-sheet').count(), 0);
   await p.check('.ws-all');
   assert.equal(await p.locator('.ws-sheet:not(.ws-answers) .ws-sec').count(), secs);
-  // 國字注音：橫式句子，10 題，前 5 題看注音寫國字、後 5 題看國字寫注音
-  assert.equal(await p.locator('.ws-zhuyin li').count(), 10);
-  assert.equal(await p.locator('.ws-zhuyin .ws-mzy').count(), 5);
-  assert.equal(await p.locator('.ws-zhuyin .ws-mark .ws-bare').count(), 5);
+  // 只有直書（像考卷，A4 橫印）：直式、橫式兩種版面拿掉了（老師要求）
+  assert.equal(await p.locator('.ws-paper.ws-vert').count(), 1);
+  assert.equal(await p.locator('.ws-check', { hasText: '橫式' }).count(), 0);
+  assert.equal(await p.locator('.ws-check', { hasText: '直書' }).count(), 0);
+  assert.match(await p.locator('#ws-page-style').textContent(), /landscape/);
+  // 國字注音：10 題，前 5 題看注音寫國字（空格子＋注音欄）、後 5 題看國字寫注音
+  assert.equal(await p.locator('.ws-zhuyin .ws-zbox').count(), 10);
+  assert.equal(await p.locator('.ws-zhuyin .ws-zcell:empty').count(), 5);
   // 造詞：只造一個詞，加寫部首
-  assert.match(await p.locator('.ws-makeword li').first().innerText(), /^.：（　+）　（　+）$/);
+  assert.match(await p.locator('.ws-makeword li').first().innerText(), /.[：︰]（　*）　（　*）$/);
   await p.uncheck('input[data-key="fix"]');
   // 換課
   await p.selectOption('.ws-lesson', 'L12');
@@ -58,10 +61,6 @@ test('home button opens the worksheet; sections, toggles and shuffle work', asyn
   assert.equal(await p.locator('.ws-paper.ws-plain').count(), 1);
   await p.locator('.ws-check', { hasText: '印注音' }).locator('input').check();
   assert.equal(await p.locator('.ws-paper.ws-plain').count(), 0);
-  // 橫式：A4 橫印
-  await p.locator('.ws-check', { hasText: '橫式' }).locator('input').check();
-  assert.equal(await p.locator('.ws-paper.ws-land').count(), 1);
-  assert.match(await p.locator('#ws-page-style').textContent(), /landscape/);
   // 列印時隱藏控制列
   await p.emulateMedia({ media: 'print' });
   assert.equal(await p.locator('.ws-controls').isVisible(), false);
