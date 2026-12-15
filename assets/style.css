@@ -1483,3 +1483,16 @@ html.zhuyin .wz::before { content: attr(data-r); position: absolute; left: 0; to
 .ra-burst i { position: absolute; left: -8px; top: -8px; width: 16px; height: 16px; border-radius: 50%; opacity: 0; animation: ra-spark 1.5s cubic-bezier(.15, .7, .35, 1) var(--t) forwards; }
 @keyframes ra-flash { 0% { opacity: 0; transform: scale(.3); } 30% { opacity: 1; } 100% { opacity: 0; transform: scale(3.2); } }
 @keyframes ra-spark { 0% { opacity: 1; transform: rotate(var(--a)) translateY(0) scale(1.2); } 70% { opacity: 1; } 100% { opacity: 0; transform: rotate(var(--a)) translateY(calc(-1 * var(--d))) translateY(30px) scale(.4); } }
+/* 朗讀課文：迷你果實（每課段數不同，幾顆換 1 顆黃金果實由段數決定） */
+.ra-group { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; }
+.ra-big, .ra-minis { display: inline-flex; align-items: center; gap: 6px; }
+.ra-glabel { font-size: .85rem; font-weight: 700; color: #7a5a00; }
+.ra-eq { font-size: 1.6rem; font-weight: 900; color: #c9a23a; }
+.ra-mini { width: 30px; height: 30px; display: inline-block; }
+.ra-mini .food { width: 100%; height: 100%; }
+.ra-mini .food-ico { filter: grayscale(1) opacity(.3); transition: filter .3s; }
+.ra-mini.on .food-ico { filter: none; }
+.ra-mini.on { animation: ra-mini-in .5s ease-out; }
+@keyframes ra-mini-in { 50% { transform: scale(1.5); } }
+.ra-pop.mini { width: 30px; height: 30px; }
+@media (prefers-reduced-motion: reduce) { .ra-mini.on { animation: none; } }

@@ -39,22 +39,31 @@
     return out;
   }
 
-  function fruitBar() {
+  /* 上方的果實列：3 顆黃金果實，旁邊是迷你果實（每 per 顆換 1 顆黃金果實，per 依這課段數決定） */
+  function fruitBar(per) {
     var box = h('div', { class: 'ra-fruits', 'aria-live': 'polite' });
+    var big = h('span', { class: 'ra-big' }), minis = h('span', { class: 'ra-minis' });
     var slots = [0, 1, 2].map(function () {
       var top = H3A.petsUi.foodIcon('gold'); top.classList.add('ra-top');
       var el = h('span', { class: 'ra-fruit' }, H3A.petsUi.foodIcon('gold', true), top);
-      box.appendChild(el); return el;
+      big.appendChild(el); return el;
     });
+    var dots = [];
+    for (var i = 0; i < per; i++) { var d = h('span', { class: 'ra-mini' }, H3A.petsUi.foodIcon('gold')); dots.push(d); minis.appendChild(d); }
     var label = h('span', { class: 'ra-flabel' });
-    box.appendChild(label);
-    box.set = function (part, done, n) {
+    box.appendChild(h('span', { class: 'ra-group' }, big, h('span', { class: 'ra-glabel' }, '黃金果實')));
+    box.appendChild(h('span', { class: 'ra-eq', 'aria-hidden': 'true' }, '←'));
+    box.appendChild(h('span', { class: 'ra-group' }, minis, label));
+    /* st = { fruits, mini } */
+    box.set = function (st) {
       slots.forEach(function (el, i) {
-        var f = Math.max(0, Math.min(1, part - i));
+        var f = i < st.fruits ? 1 : i === st.fruits ? st.mini / per : 0;
         el.style.setProperty('--f', f);
         el.classList.toggle('full', f >= 1);
       });
-      label.textContent = '念對 ' + done + ' / ' + n + ' 段　黃金果實 ' + Math.floor(part + 1e-9) + ' / 3';
+      var full = st.fruits >= 3;
+      dots.forEach(function (d, i) { d.classList.toggle('on', full || i < st.mini); });
+      label.textContent = full ? '全部念完了！' : '迷你果實 ' + st.mini + ' / ' + per + '（' + per + ' 顆換 1 顆黃金果實）';
     };
     return box;
   }
@@ -66,12 +75,13 @@
     var startedAt = Date.now(), rates = {}, passedNow = {}, finished = false;
     var active = null; /* 正在念的那一段 */
     var canHear = !!Recognition() && ctx.place !== 'school';
-    var bar = fruitBar();
+    var per = H3A.pets.miniPer(n), bar = fruitBar(per);
     var all = H3A.petsUi.load(student), st = H3A.pets.readState(all, lessonId, n);
-    bar.set(st.part, st.done.length, n);
+    bar.set(st);
 
     H3A.ui.clear(main);
-    var intro = '一段一段念課文。不會念的字，先按 🔊 聽一聽，再按 🎤 自己念。念對了就會得到迷你果實，整課念完可以拿到 3 顆黃金果實！';
+    var intro = '這課有 ' + n + ' 段，一段一段念。不會念的字，先按 🔊 聽一聽，再按 🎤 自己念。每念對一段得到 1 顆迷你果實，' +
+      per + ' 顆迷你果實可以換 1 顆黃金果實，整課念完一共拿到 3 顆黃金果實！';
     main.appendChild(h('div', { class: 'ra-intro' }, h('p', {}, intro), H3A.ui.speaker(intro.replace(/[🔊🎤]/g, ''), null)));
     main.appendChild(bar);
     var note = h('p', { class: 'notice ra-note', hidden: true });
@@ -224,7 +234,7 @@
         card.classList.add('done', 'just'); card.classList.remove('retry'); setMic(false);
         setTimeout(function () { card.classList.remove('just'); }, 1200);
         var got = H3A.petsUi.readReward(student, lessonId, idx, n);
-        bar.set(got.part, got.done, n);
+        bar.set(got);
         /* 念對了：不出現文字、不念出來，只有音效和大煙火（老師要求） */
         status.textContent = '';
         fireworks(got.got.gold ? 5 : 3);

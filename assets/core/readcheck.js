@@ -93,7 +93,7 @@
     }
     return out;
   }
-  /* 念完幾段拿到幾顆果實：一課全部念完 3 顆，中間依比例 */
-  function fruits(done, n) { return n ? Math.floor(3 * Math.min(done, n) / n) : 0; }
+  /* 念完幾段拿到幾顆果實：每 ⌈n÷3⌉ 段（迷你果實）換 1 顆，整課念完一定是 3 顆（規則同 core/pets.js） */
+  function fruits(done, n) { var per = Math.max(1, Math.ceil(n / 3)); return !n ? 0 : done >= n ? 3 : Math.min(2, Math.floor(done / per)); }
   return { setTable: setTable, ready: ready, readings: readings, check: check, units: units, fruits: fruits, numHan: numHan, PASS: PASS };
 });

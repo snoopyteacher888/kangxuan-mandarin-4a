@@ -20,6 +20,9 @@ test('讀音表涵蓋每一課課文的每一個字', () => {
 test('每一課都分成至少 3 段，念完 3 顆果實', () => {
   lessons.forEach(l => assert.ok(R.units(l).length >= 3, l.id));
   assert.deepEqual([0, 1, 2, 3, 4, 5].map(k => R.fruits(k, 5)), [0, 0, 1, 1, 2, 3]);
+  assert.deepEqual([0, 1, 2, 3, 4].map(k => R.fruits(k, 4)), [0, 0, 1, 1, 3]);
+  assert.deepEqual([1, 2, 3, 4, 5, 6, 7].map(k => R.fruits(k, 7)), [0, 0, 1, 1, 1, 2, 3]);
+  assert.deepEqual([3, 6, 9].map(k => R.fruits(k, 9)), [1, 2, 3]);
   assert.deepEqual([0, 1, 2, 3].map(k => R.fruits(k, 3)), [0, 1, 2, 3]);
 });
 test('照著課文念（語音辨識沒有標點）全對', () => {
