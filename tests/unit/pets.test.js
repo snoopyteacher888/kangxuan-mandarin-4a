@@ -29,9 +29,12 @@ test('訂正老師退回的句子：黃金果實，同一題每天一次', () =>
   r = P.redo(r.all, 'L02', 'q1', 'd2'); assert.deepEqual(r.got, { gold: 1 });
   assert.equal(r.all.L02.inv.gold, 3);
 });
-test('肉排：每關第一次 100% 才給', () => {
+test('肉排：100% 才給，同一關每天可以再拿 1 份', () => {
   let r = P.award({}, 'L01', 'quiz', 3, 'd1', 1, never); assert.deepEqual(r.got, { berry: 3, meat: 1 });
-  r = P.award(r.all, 'L01', 'quiz', 3, 'd2', 1, never); assert.deepEqual(r.got, { berry: 1 });
+  r = P.award(r.all, 'L01', 'quiz', 3, 'd1', 1, never); assert.deepEqual(r.got, { berry: 1 });
+  r = P.award(r.all, 'L01', 'quiz', 3, 'd1', 0.9, never); assert.deepEqual(r.got, { berry: 1 });
+  r = P.award(r.all, 'L01', 'quiz', 3, 'd2', 0.9, never); assert.deepEqual(r.got, { berry: 1 });
+  r = P.award(r.all, 'L01', 'quiz', 3, 'd2', 1, never); assert.deepEqual(r.got, { berry: 1, meat: 1 });
 });
 test('營養劑隨機掉落，沒題目的關卡不掉', () => {
   assert.equal(P.award({}, 'L01', 'quiz', 3, 'd', 1, always).got.potion, 1);

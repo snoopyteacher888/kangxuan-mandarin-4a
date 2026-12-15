@@ -8,7 +8,7 @@
    - 朗讀課文：每念對一段得到 1 顆迷你果實；每課段數不一樣，每 ⌈段數÷3⌉ 顆迷你果實換 1 顆黃金果實，
      最後一顆在整課念完時給，一課全部念完共 3 顆；
      念完以後再從頭念一遍，每天再給 1 顆
-   - 肉排：每一關第一次全部第一次就答對（100%）給 1 份，成長 +2
+   - 肉排：一關全部第一次就答對（100%）給 1 份，同一關每天都可以再拿 1 份（老師要求），成長 +2
    - 營養劑：有拿到食物時隨機掉落，答對率越高越容易掉；餵給還沒孵的蛋，孵出來就是閃亮的特殊恐龍（成長 +1）
    成長 10 點蛋孵化（寶寶），20 點幼年、30 點少年、40 點成熟。食物和恐龍存在這台裝置。 */
 (function (root, factory) {
@@ -62,7 +62,7 @@
     var before = s.best[activity] || 0, day = today + '|' + activity, reps = +s.daily[day] || 0;
     if (stars > before) { got[kind] = stars - before; s.best[activity] = stars; }
     else if (stars > 0 && reps < REPEAT_MAX) { got[kind] = 1; s.daily[day] = reps + 1; }
-    if (rate >= 1 && !s.perfect[activity]) { got.meat = 1; s.perfect[activity] = 1; }
+    if (rate >= 1 && s.perfect[activity] !== today) { got.meat = 1; s.perfect[activity] = today; }
     if (total(got) && rate > 0 && rand() < POTION_RATE * rate) got.potion = 1;
     prune(s, today);
     return done(all, lessonId, s, got);
