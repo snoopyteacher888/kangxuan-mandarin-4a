@@ -335,7 +335,7 @@
     }
     function draw() {
       H3A.ui.clear(controls); H3A.ui.clear(preview);
-      var avail = H3A.worksheet.available(words(), state.lesson);
+      var avail = H3A.worksheet.available(words(), state.lesson, { makeword: (root.H3A_CONFIG || {}).worksheetMakeword });
       if (!state.keys) state.keys = avail.map(function (s) { return s.key; });
       var select = h('select', { class: 'ws-lesson', onchange: function (e) { state.id = e.target.value; state.keys = null; state.seed = 1; load(); } },
         list.map(function (l) { return h('option', { value: l.id, selected: l.id === state.id }, '第 ' + parseInt(l.id.slice(1), 10) + ' 課 ' + l.title); }));

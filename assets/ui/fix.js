@@ -54,11 +54,19 @@
       chars.forEach(function (c) { c.disabled = true; c.classList.remove('zone'); });
       chars[q.at].classList.add('found');
       H3A.ui.clear(feedback); feedback.className = 'feedback';
+      /* 有注音時，錯字上標的是「正確的字」的注音，所以題目要說「ㄖㄨㄢˇ」寫錯了，不是說錯字（老師要求）；
+         念出來也念正確的音 */
       var t = '「' + q.wrong + '」寫錯了，要改成哪一個字？';
-      stepText.textContent = t; stepTextSay = t;
+      if (zy) {
+        H3A.ui.clear(stepText);
+        stepText.appendChild(document.createTextNode('「'));
+        stepText.appendChild(h('span', { class: 'zy-only', 'data-zy': '1' }, right[q.at]));
+        stepText.appendChild(document.createTextNode('」寫錯了，要改成哪一個字？'));
+        stepTextSay = '「' + q.char + '」寫錯了，要改成哪一個字？';
+      } else { stepText.textContent = t; stepTextSay = t; }
       opts.hidden = false;
       H3A.sfx.correct();
-      H3A.tts.speak(t);
+      H3A.tts.speak(stepTextSay);
     }
     function pick(i) {
       if (finished || buttons[i].disabled) return;
@@ -85,7 +93,8 @@
         taught = true;
         if (step === 'find') {
           chars[q.at].classList.add('found');
-          H3A.ui.showTeach(feedback, hs.teach, found);
+          /* 有注音時不說錯字本身（它標的是正確的注音），只說老師圈起來了 */
+          H3A.ui.showTeach(feedback, zy ? { text: '寫錯的字老師幫你圈起來了。接著要把它改成正確的字。' } : hs.teach, found);
         } else {
           finished = true; bulb.remove();
           buttons.forEach(function (b) { b.disabled = true; });

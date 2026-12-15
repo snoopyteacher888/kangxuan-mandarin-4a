@@ -8,6 +8,8 @@
   var SECTIONS = [
     { key: 'zhuyin', title: '國字注音', need: 'hanzi' },
     { key: 'makeword', title: '造詞', need: 'hanzi' },
+    /* 四到六年級的造詞寫部首，另外加一個「寫出注音並造詞」（老師要求）；二、三年級的造詞本來就寫注音，不重複出 */
+    { key: 'zymake', title: '注音造詞', need: 'hanzi', radicalOnly: true },
     { key: 'vocab', title: '語詞填空', need: 'vocab' },
     { key: 'sentence', title: '語詞造句', need: 'vocab' },
     { key: 'similar', title: '形近字選選看', need: 'similar' },
@@ -29,7 +31,10 @@
     return !!v && (!Array.isArray(v) || v.length > 0);
   }
   /* 這一課有資料的區塊 */
-  function available(words, lesson) { return SECTIONS.filter(function (s) { return has(words, s.need, lesson); }); }
+  function available(words, lesson, opts) {
+    var rad = opts && opts.makeword === 'radical';
+    return SECTIONS.filter(function (s) { return has(words, s.need, lesson) && (!s.radicalOnly || rad); });
+  }
   /* 選擇題：options 打亂，答案寫成「②」 */
   function choice(q, options, answer, r) {
     var p = quizgen.prepare({ options: options, answer: answer }, r);
@@ -66,6 +71,8 @@
             : { kind: 'zy', parts: [before, h.char, after], q: before + h.char + '（　　　）' + after, a: h.zhuyin };
         }) };
     },
+    /* 寫出注音並造詞：跟二、三年級的造詞一樣（四到六年級另外選） */
+    zymake: function (w, r, lesson) { return MAKE.makeword(w, r, lesson, {}); },
     /* 造詞：每個生字造一個詞；二、三年級加寫注音，四年級加寫部首（opts.makeword === 'radical'） */
     makeword: function (w, r, lesson, opts) {
       var rad = opts && opts.makeword === 'radical';
@@ -247,7 +254,7 @@
     var r = quizgen.rng(seed || 1);
     LEVEL = opts && opts.level === 'mid' ? 'mid' : opts && opts.level === 'low' ? 'low' : 'high';
     LESSON_ID = (opts && opts.lessonId) || ''; USED_VOCAB = [];
-    return available(words, lesson).filter(function (s) { return keys.indexOf(s.key) >= 0; })
+    return available(words, lesson, opts).filter(function (s) { return keys.indexOf(s.key) >= 0; })
       .map(function (s) { var sec = adapt(MAKE[s.key](words, r, lesson, opts), r); sec.key = s.key; return sec; })
       .filter(function (sec) { return sec.items.length > 0; });
   }

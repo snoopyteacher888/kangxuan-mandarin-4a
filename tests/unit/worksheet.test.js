@@ -96,3 +96,16 @@ test('worksheet levels: mid 5 choices, low 3 choices with images, high unchanged
   const rh = mid.find(x => x.key === 'rhetoric');
   if (rh) assert.ok(rh.items.some(it => it.marks && it.marks.length));
 });
+test('worksheet: zymake (注音造詞) only with radical makeword', () => {
+  const w = load('01');
+  assert.ok(!WS.available(w).some(s => s.key === 'zymake'));
+  assert.ok(WS.available(w, null, { makeword: 'radical' }).some(s => s.key === 'zymake'));
+  const sec = WS.build(w, ['zymake'], 1, null, { makeword: 'radical' })[0];
+  assert.equal(sec.title, '注音與造詞');
+  assert.ok(sec.items.length > 0);
+  for (const it of sec.items) {
+    const h = w.hanzi.find(x => x.char === it.head);
+    assert.equal(it.q, it.head + '：（　　　）　（　　　　）');
+    assert.equal(it.a, it.head + '：' + h.zhuyin + '；' + h.words[0]);
+  }
+});
