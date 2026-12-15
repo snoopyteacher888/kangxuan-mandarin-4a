@@ -19,6 +19,11 @@
         h('button', { type: 'button', class: 'btn-secondary', onclick: again }, '🔄 再玩一次'),
         h('button', { type: 'button', class: 'btn-primary', onclick: function () { ctx.go(extra.backHash || '#/' + ctx.lessonId); } },
           extra.backText || '回到第 ' + parseInt(ctx.lessonId.slice(1), 10) + ' 課'))));
+    /* 養恐龍：這次拿到的糧食 */
+    if (extra.food) main.querySelector('.result').insertBefore(h('div', { class: 'pet-food' },
+      H3A.petsUi.foodIcon(), ' 得到 ' + extra.food + ' 份恐龍糧食！',
+      h('button', { type: 'button', class: 'btn-secondary pet-go', onclick: function () { ctx.go('#/pets/' + ctx.lessonId); } }, '🦕 去餵恐龍')),
+      main.querySelector('.result-actions'));
     H3A.sfx.correct();
     H3A.tts.speak(praise);
   }
@@ -32,6 +37,8 @@
     H3A.session.saveStars(ctx.student, ctx.lessonId, activity, summary.stars);
     if (extra && extra.starKey) H3A.session.saveStars(ctx.student, ctx.lessonId, extra.starKey, summary.stars);
     H3A.api.submit(H3A.ui.buildRecord(ctx, activity, summary));
+    var food = H3A.petsUi ? H3A.petsUi.reward(ctx.student || 'guest', ctx.lessonId, activity, summary.stars) : 0;
+    var ex = {}; Object.keys(extra || {}).forEach(function (k) { ex[k] = extra[k]; }); ex.food = food; extra = ex;
     showResult(main, ctx, summary, again, extra);
   }
   /* 答錯（或用了提示）的題目記進這個學生自己的錯題複習 */
