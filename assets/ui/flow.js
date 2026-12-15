@@ -50,7 +50,11 @@
     H3A.ui.runQuestions(main, ctx, { questions: [q], mode: 'practice', onDone: function () {
       H3A.ui.clear(main);
       var msg = '已經重新送出，等老師再批改一次。';
-      main.appendChild(h('div', { class: 'result' }, h('h2', {}, '👍 ' + msg, H3A.ui.speaker(msg, null)),
+      /* 訂正老師退回的句子：給稀有的黃金果實（老師要求） */
+      var got = H3A.petsUi ? H3A.petsUi.redoReward(ctx.student || 'guest', ctx.lessonId, q.id) : {};
+      var food = got.gold ? h('div', { class: 'pet-food' }, h('span', {}, '得到恐龍食物：'), H3A.petsUi.gotLine(got),
+        h('button', { type: 'button', class: 'btn-secondary pet-go', onclick: function () { ctx.go('#/pets/' + ctx.lessonId); } }, '🦕 去餵恐龍')) : null;
+      main.appendChild(h('div', { class: 'result' }, h('h2', {}, '👍 ' + msg, H3A.ui.speaker(msg, null)), food,
         h('div', { class: 'result-actions' },
           h('button', { type: 'button', class: 'btn-primary', onclick: function () { ctx.go('#/' + ctx.lessonId + '/feedback'); } }, '回到老師的批改'))));
       H3A.tts.speak(msg);
