@@ -152,6 +152,71 @@
   }
 
   function lessonNo(id) { return parseInt(id.slice(1), 10); }
+
+  /* ===== 動畫（老師要求：吃東西、蛋破掉孵出來、長大） ===== */
+  var busy = false;
+  function calm() { try { return root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } }
+  /* 食物從選好的食物飛到恐龍嘴邊 */
+  function flyFood(fromEl, toEl, kind, done) {
+    if (!fromEl || !toEl || calm()) { done(); return; }
+    var a = fromEl.getBoundingClientRect(), b = toEl.getBoundingClientRect();
+    var f = foodIcon(kind); f.classList.add('food-fly');
+    f.style.left = a.left + 'px'; f.style.top = a.top + 'px'; f.style.width = a.width + 'px'; f.style.height = a.height + 'px';
+    document.body.appendChild(f);
+    var dx = b.left + b.width * 0.62 - a.left - a.width / 2, dy = b.top + b.height * 0.35 - a.top - a.height / 2;
+    f.getBoundingClientRect();
+    f.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(1.4) rotate(20deg)';
+    setTimeout(function () { f.remove(); done(); }, 600);
+  }
+  function sparks(n, cls) {
+    var b = h('div', { class: 'stage-burst ' + (cls || '') });
+    var colors = ['#ffd34d', '#ff8fb1', '#7fd0ff', '#9be07f', '#c9a6ff'];
+    for (var i = 0; i < n; i++) b.appendChild(h('span', { class: 'spark', style: '--a:' + Math.round(i * 360 / n) + 'deg;--d:' + (90 + (i % 3) * 30) + 'px;background:' + colors[i % colors.length] }));
+    return b;
+  }
+  function picBox(cls, file, fallback) { var d = h('div', { class: cls }); petImg(d, file, fallback); return d; }
+  /* 全螢幕的小舞台：timeline = [[毫秒, 加上的 class], …]，最後出現文字和「太棒了」 */
+  function stage(parts, timeline, msg, onClose) {
+    var text = h('p', { class: 'stage-text', role: 'status' }, msg);
+    var ok = h('button', { type: 'button', class: 'btn-primary stage-ok' }, '太棒了！');
+    var box = h('div', { class: 'stage-box' }, parts);
+    var ov = h('div', { class: 'pet-stage', role: 'dialog', 'aria-modal': 'true', 'aria-label': msg }, box, text, ok);
+    var timers = [], closed = false;
+    function close() {
+      if (closed) return; closed = true;
+      timers.forEach(clearTimeout); ov.remove(); document.removeEventListener('keydown', esc); if (onClose) onClose();
+    }
+    function esc(e) { if (e.key === 'Escape') close(); }
+    ok.onclick = close; ov.onclick = function (e) { if (e.target === ov) close(); };
+    document.addEventListener('keydown', esc);
+    document.body.appendChild(ov);
+    var quick = calm();
+    timeline.forEach(function (t) { timers.push(setTimeout(function () { ov.classList.add(t[1]); if (t[2]) t[2](); }, quick ? 0 : t[0])); });
+    var end = quick ? 0 : timeline[timeline.length - 1][0];
+    timers.push(setTimeout(function () { ov.classList.add('show-text'); ok.focus(); H3A.sfx.correct(); H3A.tts.speak(msg); }, end));
+  }
+  /* 孵化：蛋搖晃 → 裂痕 → 閃光、蛋殼上半飛走 → 小恐龍跳出來 */
+  function hatchShow(lessonId, slot, special, msg, onClose) {
+    var d = info(lessonId, slot), eggFile = 'egg-' + d.palKey + '-crack';
+    var eggArt = function () { return art(lessonId, slot, 3); };
+    var cracks = h('div', { class: 'stage-cracks' });
+    cracks.innerHTML = '<svg viewBox="0 0 120 100" aria-hidden="true"><path d="M30 52 l7 -6 l6 7 l7 -7 l7 7 l7 -7 l7 7 l7 -7 l7 7 l6 -6"/><path d="M60 46 l-3 -9 l5 -6 l-2 -8"/></svg>';
+    stage([
+      picBox('stage-egg', eggFile, eggArt), cracks,
+      picBox('stage-shell top', eggFile, eggArt), picBox('stage-shell bot', eggFile, eggArt),
+      picBox('stage-pet' + (special ? ' special' : ''), d.file + '-baby', function () { return art(lessonId, slot, P.HATCH); }),
+      h('div', { class: 'stage-flash' }), sparks(14)
+    ], [[0, 'p1'], [1600, 'p2'], [2400, 'p3'], [3300, 'p4']], msg, onClose);
+  }
+  /* 長大：小恐龍發光 → 閃光變成大恐龍 → 彩帶 */
+  function growShow(lessonId, slot, special, msg, onClose) {
+    var d = info(lessonId, slot);
+    stage([
+      picBox('stage-old', d.file + '-baby', function () { return art(lessonId, slot, P.HATCH); }),
+      picBox('stage-pet' + (special ? ' special' : ''), d.file + '-adult', function () { return art(lessonId, slot, P.GROWN); }),
+      h('div', { class: 'stage-flash' }), sparks(18, 'confetti')
+    ], [[0, 'g1'], [1500, 'p3'], [2400, 'p4']], msg, onClose);
+  }
   function card(student, lessonId, slot, onFed, kind) {
     var all = load(student), s = P.lessonState(all, lessonId), fed = s.fed[slot], d = info(lessonId, slot), st = P.stage(fed), sp = s.special[slot];
     var pic = h('div', { class: 'pet-pic ' + st + (sp ? ' special' : '') });
@@ -162,11 +227,16 @@
     var bar = h('div', { class: 'pet-bar', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(P.GROWN), 'aria-valuenow': String(fed) },
       h('span', { style: 'width:' + (fed * 100 / P.GROWN) + '%' }));
     var btn = st === 'adult' ? h('span', { class: 'pet-done' }, '⭐ 養大了') :
-      h('button', { type: 'button', class: 'btn-primary pet-feed', disabled: P.canFeed(s, slot, kind) ? null : 'disabled', onclick: function () {
-        var r = P.feed(load(student), lessonId, slot, kind);
-        if (!r.ok) return;
-        save(student, r.all);
-        onFed(slot, r);
+      h('button', { type: 'button', class: 'btn-primary pet-feed', disabled: P.canFeed(s, slot, kind) ? null : 'disabled', onclick: function (ev) {
+        if (busy) return; busy = true;
+        var sec = ev.currentTarget.closest('.pet-lesson'), from = sec && sec.querySelector('.food-chip.on .food');
+        flyFood(from || ev.currentTarget.querySelector('.food'), pic, kind, function () {
+          busy = false;
+          var r = P.feed(load(student), lessonId, slot, kind);
+          if (!r.ok) return;
+          save(student, r.all);
+          onFed(slot, r);
+        });
       } }, foodIcon(kind), ' 餵' + FOOD_NAME[kind]);
     return h('div', { class: 'pet-card', 'data-slot': String(slot) }, pic,
       h('div', { class: 'pet-name' }, name), bar, h('div', { class: 'pet-hint' }, fed + ' / ' + P.GROWN + '　' + hint), btn);
@@ -191,15 +261,22 @@
       box.appendChild(row);
       if (r) {
         var c = row.querySelector('[data-slot="' + slot + '"]');
-        c.classList.add(r.changed ? 'grow' : 'munch');
-        c.appendChild(h('span', { class: 'pet-heart', 'aria-hidden': 'true' }, '❤'));
         var d = info(meta.id, slot), nm = (r.special ? '閃亮' : '') + d.name;
         var msg = r.kind === 'potion' ? '喝了營養劑，蛋閃閃發光！孵出來會是閃亮恐龍！' : !r.changed ? (r.stage === 'egg' ? '蛋動了一下！' : '好好吃！') :
           r.stage === 'baby' ? '蛋孵出來了！是' + nm + '！' : nm + '長大了，你好棒！';
-        var say = h('p', { class: 'pet-say' + (r.changed ? ' big' : ''), role: 'status' }, msg);
-        box.insertBefore(say, row);
-        if (r.changed) H3A.sfx.correct();
-        H3A.tts.speak(msg);
+        if (r.changed) {
+          /* 孵化、長大：全螢幕動畫，看完卡片再跳一下 */
+          (r.stage === 'baby' ? hatchShow : growShow)(meta.id, slot, r.special, msg, function () { c.classList.add('grow'); });
+          box.insertBefore(h('p', { class: 'pet-say big' }, msg), row);
+        } else {
+          /* 吃東西：咬兩口、冒愛心、跳出「+幾點」、掉一點碎屑 */
+          c.classList.add(r.kind === 'potion' ? 'glow' : 'munch');
+          c.appendChild(h('span', { class: 'pet-heart', 'aria-hidden': 'true' }, '❤'));
+          c.appendChild(h('span', { class: 'pet-plus', 'aria-hidden': 'true' }, '+' + P.GROW[r.kind]));
+          if (r.kind !== 'potion') c.appendChild(h('span', { class: 'pet-crumbs', 'aria-hidden': 'true' }, h('i'), h('i'), h('i'), h('i')));
+          box.insertBefore(h('p', { class: 'pet-say', role: 'status' }, msg), row);
+          H3A.tts.speak(msg);
+        }
       }
     }
     draw();
