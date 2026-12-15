@@ -1,0 +1,30 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>恐龍圖鑑｜全年 72 隻</title>
+<style>
+*{box-sizing:border-box}body{background:#f7f3e8;color:#1a4237;margin:0;font:16px system-ui;text-align:center}header{background:#174b40;color:white;padding:24px 12px}h1{margin:0;font-size:28px;letter-spacing:.15em}p{margin:8px auto}main{max-width:970px;margin:20px auto;padding:0 12px}nav{display:flex;justify-content:center;flex-wrap:wrap;gap:7px;margin:12px 0}button,select{padding:10px 15px;font:inherit;font-weight:600;border-radius:14px;border:1px solid #bfcfc6;background:white;color:inherit;cursor:pointer}button[aria-pressed=true]{background:#21664e;color:white}#special[aria-pressed=true]{background:#ffe298;color:#533800}section{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}article{background:#fffef9;border:1px solid #e6decc;border-radius:24px;padding:16px 8px;box-shadow:0 5px 0 #e9e2cf}h2{font-size:21px;margin:5px}small{color:#657366;letter-spacing:2px}.viewer{aspect-ratio:1.2;position:relative;background:radial-gradient(ellipse,#f2f6dc,transparent 72%)}svg{width:100%;height:100%}#lessons button{padding:9px 10px}footer{margin:26px 0 14px;color:#657366}#special{border-color:#e0b14f}@media(max-width:640px){section{grid-template-columns:1fr}article{max-width:360px;width:100%;margin:auto}button{padding:8px 10px}}
+</style>
+<header><h1>恐龍圖鑑</h1><p>全年 24 課　·　72 隻恐龍　·　72 種星耀型態</p></header>
+<main><nav id="terms"></nav><nav id="lessons"></nav><nav id="stages"></nav>
+<section></section><footer>拖曳恐龍可旋轉 360°，連按兩下回正。圖鑑預覽不會改動學習進度。</footer></main>
+<script src="assets/three.min.js"></script><script src="assets/dino-book.js"></script>
+<script>
+let term=1,lesson=1,fed=40,sp=false
+function option(parent,title,active,action,id){
+ let b=document.createElement('button');b.textContent=title;b.setAttribute('aria-pressed',active);if(id)b.id=id
+ b.onclick=()=>{action();render()};parent.append(b)
+}
+function render(){
+ const [terms,lessons,stages]=document.querySelectorAll('nav'),row=document.querySelector('section')
+ for(let el of [terms,lessons,stages,row])el.replaceChildren()
+ for(let i of [1,2])option(terms,i===1?'上學期':'下學期',i===term,()=>term=i)
+ for(let i=1;i<=12;i++)option(lessons,'第 '+i+' 課',i===lesson,()=>lesson=i)
+ ;['蛋','裂殼','寶寶','幼年','少年','成熟'].forEach((title,i)=>{let n=[0,8,10,20,30,40][i];option(stages,title,n===fed,()=>fed=n)})
+ option(stages,'✦ 特殊精華',sp,()=>sp=!sp,'special')
+ for(let slot=0;slot<3;slot++){
+ let d=DinoBook.info('L'+lesson,slot,term),card=document.createElement('article')
+ card.innerHTML='<small>NO. '+String(d.index+1).padStart(2,'0')+'</small><div class="viewer"></div><h2>'+(sp?'星耀':'')+d.name+'</h2>'
+ row.append(card);DinoBook.mount(card.querySelector('.viewer'),d,fed,sp)
+ }
+}
+render()
+</script></html>
