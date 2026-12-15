@@ -19,8 +19,10 @@
   .ia-stage .ia-set{position:absolute;inset:0;width:100%;height:100%}
   .ia-stage .ia-person{filter:drop-shadow(0 2px 1px #3521321a)}
   .ia-stage .ia-person svg,.ia-stage .ia-art svg{width:100%;height:100%;display:block;overflow:visible}
-  .ia-stage .ia-art{width:1em;height:1em;filter:drop-shadow(0 .035em .014em #38263830)}
+  .ia-stage .ia-art{width:1em;height:1em;isolation:isolate}
   .ia-stage .ia-actor:not(.ia-person):not(.ia-art){font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;filter:drop-shadow(0 2px 1px #382c3738)}
+  .ia-stage .ia-floor::before{content:"";position:absolute;left:10%;right:10%;top:89%;height:8%;background:#553b2640;border-radius:50%;filter:blur(.021em);z-index:-1}
+  .ia-stage .ia-person::before{content:"";position:absolute;left:4%;right:4%;bottom:0;height:7%;border-radius:50%;background:#62563731;filter:blur(.035em);z-index:-1}
   .ia-stage .ia-set .drift{animation:iaDrift 12s ease-in-out alternate infinite}
   .ia-stage .sway{transform-origin:50px 95px;animation:iaLean 3.6s ease-in-out infinite alternate}
   .ia-stage .wing{transform-origin:50px 50px;animation:iaFly .31s ease-in-out alternate infinite}
@@ -472,7 +474,52 @@
     put('🦕',dino(B)+p(B,'19 28Q29 84 48 72L36 22Z')+e(24,20,19,14,B)+eye(29,18))
     return out
   })()
+  // Ground planes and three-quarter views for objects handled in the stories.
+  const natural=(()=>{
+    const book=(color)=>`<path d="M4 53L30 36H96L72 55V67H4Z" fill="${color}"/><path d="M5 56H71V64H5Z" fill="#fff4d9"/><path d="M71 56L96 38V49L71 65Z" fill="#dbc9a7"/><path d="M8 52L30 37H95L72 52Z" fill="${color}"/><path d="M25 49L41 39H65L50 49Z" fill="#fff9dd" opacity=".72"/>`
+    const crate=(x,y)=>`<g transform="translate(${x} ${y})"><path d="M0 0L10 -7H47L37 0Z" fill="#f8d597"/><path d="M37 0L47 -7V18L37 26Z" fill="#a56a42"/><rect width="37" height="26" fill="#dfa15f"/><path d="M15 0V10H22V0L32 -7H25Z" fill="#ffe4a8"/><path d="M5 19H15V22H5Z" fill="#fff6dc"/></g>`
+    const fruit=`<path d="M49 32Q52 17 43 7" stroke="#785534" stroke-width="5" fill="none"/><path d="M51 22Q58 2 83 8Q78 28 51 22" fill="#5c8e3f"/><path d="M50 31C10 10 1 55 24 84Q36 98 50 90Q71 99 82 74C99 32 74 16 50 31" fill="#dc4731"/><path d="M21 44Q29 19 51 34Q69 23 78 38Q61 66 34 73Q17 67 21 44" fill="#fb6942"/><path d="M21 36Q31 23 45 37L35 40 25 56Z" fill="#ffb48b" stroke="none"/>`
+    const paper='<path d="M4 16H96V88H4Z" fill="#fff4d1" stroke="#bc9069" stroke-width="2"/>'
+    const poster=paper+'<path fill="#368678" d="M5 17H95V25H5Z"/><g text-anchor="middle" font-family="sans-serif" fill="#27493e" stroke="none"><text x="50" y="48" font-size="19" font-weight="bold">校園書展</text><text x="50" y="64" font-size="11">週五・圖書館</text></g>'
+    const a={
+      fruit,bruise:fruit+'<path fill="#8b4b32" d="M44 47Q66 29 75 56Q69 84 46 74Q33 68 44 47"/>',
+      table:'<path d="M7 35H15L12 74H7ZM85 35H93V74H88Z" fill="#81503a"/><path d="M18 32H24V62H18ZM76 32H82V62H76Z" fill="#8d6042"/><path d="M3 33L15 23H85L97 33V39H3Z" fill="#d99858"/><path d="M3 33L15 23H85L97 33Z" fill="#ffd99f"/><path d="M4 39H96V42H4" fill="#ad6a40"/>',
+      novel:book('#357c89'),novel2:book('#c97050'),stack:['#599f91','#eab44f','#b05950'].map((f,i)=>'<g transform="translate(0 '+(12-i*12)+')">'+book(f)+'</g>').join(''),
+      crates:crate(3,61)+crate(48,61)+crate(22,32),
+      cart:'<path d="M1 27H15L22 53H95" fill="none" stroke="#34616a" stroke-width="5"/><path d="M21 51L31 43H97L95 51Z" fill="#7bbaba"/><path d="M19 52H96V58H19Z" fill="#306579"/>'+[31,84].map(x=>'<circle cx="'+x+'" cy="66" r="8" fill="#3a3f51"/><circle cx="'+x+'" cy="66" r="3" fill="#d1d3c6"/>').join(''),
+      shelf:'<path fill="#9d613a" d="M5 7H92V99H5Z"/><path fill="#71452f" d="M11 12H86V92H11Z"/><path fill="#e7a862" d="M5 6H92V12H5ZM5 31H92V36H5ZM5 60H92V65H5ZM5 90H92V96H5Z"/><path d="M92 7L98 2V91L92 99" fill="#a9633b"/>'+Array.from({length:8},(_,i)=>'<rect x="'+(12+i*9)+'" y="'+(69+i%3*2)+'" width="8" height="'+(20-i%3*2)+'" fill="'+['#ac534c','#699699','#f2c469'][i%3]+'"/>').join(''),
+      tags:'<path d="M34 30H68V37H34ZM34 59H68V66H34ZM34 89H68V96H34Z" fill="#ffffd9"/>',
+      stand:'<path d="M19 14L9 90H15L26 18H74L86 90H92L81 14ZM11 57H89V63H11Z" fill="#996443"/>',
+      plain:paper,poster,
+      border:paper+'<path d="M10 22H90V82H10Z" fill="none" stroke="#d77754" stroke-width="5" stroke-dasharray="3 4"/>',
+      mess:poster+'<path d="M4 30L96 70M4 66L96 32M13 19L82 88M18 84L82 18" stroke="#cf735d" stroke-width="5"/><path d="M5 53Q50 84 95 52" fill="none" stroke="#439f92" stroke-width="6"/>',
+      pretty:poster+'<path d="M50 76Q37 64 23 70L31 73L29 77L50 82L72 77L70 74L79 68Q60 65 50 76" fill="#429b97"/>'
+    }
+    for(const ch of '日月明')a[ch]='<text x="50" y="79" font-family="inherit" text-anchor="middle" font-size="84" fill="#fffeec" stroke="none">'+ch+'</text>'
+    a['🍎']=fruit;a['📚']=a.stack
+    return a
+  })()
+  function tone(pic,icon){
+    if(!pic)return ''
+    const uid='pigment'+(++sceneId)
+    let defs='',i=0
+    const fills=new Map()
+    const soften=hex=>{
+      if(!fills.has(hex)){
+        const name=uid+'c'+(++i)
+        const mix=(to,amount)=>'#'+hex.slice(1).match(/../g).map((v,j)=>Math.round(parseInt(v,16)*(1-amount)+amount*to[j]).toString(16).padStart(2,'0')).join('')
+        const low=mix([54,53,72],.27)
+        defs+='<linearGradient id="'+name+'" x1="10%" x2="52%" y1="0%" y2="100%"><stop stop-color="'+mix([255,244,211],.32)+'"/><stop offset=".49" stop-color="'+mix([186,147,120],.10)+'"/><stop offset="1" stop-color="'+low+'"/></linearGradient>'
+        fills.set(hex,'url(#'+name+')')
+      }
+      return fills.get(hex)
+    }
+    let art=pic.replace(/fill="(#[0-9a-fA-F]{6})"/g,(all,color)=>'fill="'+soften(color)+'"')
+    art=art.replace(/stroke="#342536" stroke-width="3.6"/,'stroke="#503e36" stroke-opacity=".64" stroke-width="1.6"').replace('stroke="#38263a" stroke-width="3"','stroke="#6f4941" stroke-opacity=".5" stroke-width="1.2"')
+    return art.replace(/<svg[^>]*>/,s=>s+'<defs>'+defs+'</defs>')
+  }
   function artwork(icon){
+    if(natural[icon])return '<svg viewBox="0 0 100 100" stroke="none">'+natural[icon]+'</svg>' 
     if(icon==='🟫')return '<svg viewBox="0 0 100 100"><rect x="0" y="0" width="100" height="100" rx="6" stroke="#865036" stroke-width="3" fill="#d4894f"/><path d="M1 8Q1 1 7 1H96V13H1Z" fill="#ffc979"/><path d="M13 23H40M80 86H95" stroke="#edac73" stroke-width="5" stroke-linecap="round"/></svg>'
     const art=props[icon]||props[icon.replace(/\uFE0F/g,'')]
     if(art)return '<svg viewBox="-3 -3 106 106" stroke="#342536" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round">'+art+'</svg>'
@@ -484,7 +531,7 @@
     return drawing?'<svg viewBox="0 0 100 100" stroke="#38263a" stroke-width="3" stroke-linejoin="round">'+drawing+'</svg>':''
   }
   function figure(k,emoji,base){
-    const pic=artwork(emoji)
+    const pic=tone(artwork(emoji),emoji)
     if(pic){const node=h('span',{class:'ia-actor ia-art','aria-hidden':'true'});node.innerHTML=pic;return node}
     if(!KIND[emoji]&&!FACE[emoji]){
       const sign=h('span',{class:'ia-actor ia-art','aria-hidden':'true'})
@@ -498,7 +545,90 @@
     return el
   }
   // Keep each lesson's definition, practice questions and original data intact.
+  // Daily scenes use the original stage coordinates, with props placed on furniture.
+  function daily(name){
+    const show=k=>['in',k],hide=k=>['out',k],go=(k,x,y,ms=1150)=>['mv',k,[x,y,ms]]
+    const swap=(k,m)=>[hide(k),show(m)]
+    const kid=(icon,x=22,y=58,size=16)=>[icon,x,y,size]
+    const face=(icon,x=22,y=58,size=16,id='a')=>[icon,x,y,size,'h','as:'+id]
+    const obj=(icon,x,y,size,hidden=false)=>[icon,x,y,size,...(hidden?['h']:[])]
+    const set=(bg,a,s)=>({bg,a,s})
+    if(name==='事半功倍')return set('school',{
+      a:kid('👦',13,58),load:obj('stack',24,62,12),cart:obj('cart',42,74,28,true),books:obj('crates',42,56,23,true),shelf:obj('shelf',88,63,20)
+    },[
+      ['小安要把圖書角的書搬到書架旁。他一次只能抱幾本。',[go('a',26,58),go('load',37,62)]],
+      ['他借來推車，先把書分箱裝好。',[hide('load'),show('cart'),show('books')]],
+      ['輕輕一推，三箱書一次就到了！',[go('a',54,58,1750),go('cart',70,74,1750),go('books',70,56,1750)]],
+      ['換個方法，花的力氣少了，搬的書反而更多。這就叫事半功倍。',[['bow','a']]]
+    ])
+    if(name==='循序漸進'||name==='一知半解'||name==='循循善誘'||name==='因材施教'){
+      const lines={
+        '循序漸進':['小晴要學寫「明」字。她先練習左邊的「日」。','再練習右邊的「月」，看清楚撇和鉤的位置。','兩邊都練好了，再合起來寫成一個「明」字。這就是循序漸進。'],
+        '一知半解':['小晴只記得「明」的左邊是「日」，就說自己會寫了。','老師問：「右邊呢？」小晴想了好久。','看見「日」和「月」合在一起，她才知道自己原先只是一知半解。'],
+        '循循善誘':['老師問：「天上的太陽，可以用哪一個字表示？」小晴說：「日！」','老師又問：「那晚上會發光的是什麼？」小晴說：「月亮！」','老師一步步引導，小晴自己猜出了「明」字。'],
+        '因材施教':['小晴擅長看圖，老師請她把「日」想成太陽。','小安喜歡聽故事，老師就說月亮和太陽相遇的故事。','同樣學「明」字，老師依照每個人的特點，用不同方法教。']
+      }[name]
+      return set('school',{a:kid('👧',20,58),b:kid(name==='因材施教'?'👦':'👩',79,60,15),sun:obj('日',51,26,10,true),moon:obj('月',66,26,10,true),word:obj('明',58,26,13,true)},[[lines[0],[show('sun')]], [lines[1],[show('moon')]], [lines[2],[hide('sun'),hide('moon'),show('word'),['bow','a']]]])
+    }
+    if(['以偏概全','屈指可數','一視同仁','心滿意足','捨己為人','有福同享','借花獻佛'].includes(name)){
+      const a={a:kid('👧',18,58),b:kid('👦',83,58),table:obj('table',50,76,47),one:obj(name==='以偏概全'?'bruise':'fruit',35,56,9),two:obj('fruit',50,56,9),three:obj('fruit',64,56,9),smile:face('😊',83,58,16,'b')}
+      let s
+      if(name==='以偏概全'){
+        a.two.push('h');a.three.push('h')
+        s=[['小晴看到第一顆蘋果有一大塊碰傷。',[['wig','one']]],['她說：「這一袋一定全都壞了！」',[]],['弟弟又拿出兩顆，都是完好的。',[show('two'),show('three')]],['只看一顆就判斷整袋，這是以偏概全。',[['bow','a']]]]
+      }else if(name==='屈指可數')s=[['果園剛採收完，攤上只剩幾顆蘋果。',[]],['小晴數一數，一、二、三。',[['bob','one'],['bob','two'],['bob','three']]],['剩下的蘋果少得用一隻手就數得完，真是屈指可數。',[]]]
+      else if(name==='一視同仁'){
+        a.c=kid('🧒',50,46,13)
+        s=[['老師要分蘋果，前來幫忙的三個孩子都有一份。',[]],['小晴是班長，也只拿到一顆。',[go('one',28,62)]],['另外兩位同學也各拿一顆。老師對大家一視同仁。',[go('three',73,62),go('two',50,51)]]]
+      }else{
+        delete a.one;delete a.three
+        let lines={
+          '有福同享':['小晴得到兩顆蘋果。','她留下其中一顆，把另一顆遞給弟弟。','有好吃的一起分享，這叫有福同享。'],
+          '借花獻佛':['鄰居送小晴一顆蘋果。','她想起弟弟今天幫她整理書桌，就把蘋果轉送給他。','小晴說：「我就借花獻佛，謝謝你幫忙！」'],
+          '心滿意足':['弟弟運動回來，最想吃一顆蘋果。','姐姐把洗好的蘋果遞給他。','弟弟開心地說：「有這顆就夠了！」他已經心滿意足。'],
+          '捨己為人':['小晴只帶了一顆蘋果，自己也有點餓。','她發現弟弟沒吃早餐，便把自己的蘋果讓給他。','她願意放棄自己那一份來照顧別人，這就是捨己為人。']
+        }[name]
+        if(name==='有福同享')a.one=obj('fruit',28,62,9)
+        s=[[lines[0],[go('two',31,55)]],[lines[1],[go('two',73,62,1650)]],[lines[2],swap('b','smile')]]
+      }
+      return set('home',a,s)
+    }
+    if(['畫蛇添足','弄巧成拙','本末倒置','捨本逐末','別出心裁','耳目一新','相得益彰'].includes(name)){
+      const excess=['畫蛇添足','弄巧成拙'].includes(name),wrong=['本末倒置','捨本逐末'].includes(name)
+      const a={a:kid('👦',19,58),b:kid('👧',83,58),stand:obj('stand',51,61,36),first:obj(wrong?'plain':'poster',51,50,30),after:obj(wrong?'border':excess?'mess':'pretty',51,50,30,true),mood:face(excess||wrong?'😟':'😊',83,58,16,'b')}
+      const lines=wrong?['班上要做一張海報，讓大家知道書展在哪裡、幾點開始。','小安把時間都花在畫邊框，卻忘了寫地點和時間。',name==='本末倒置'?'他把裝飾看得比通知大家還重要，這就是本末倒置。':'他放下最要緊的通知內容，只顧著裝飾，這就是捨本逐末。']:excess?['這張書展海報的日期和地點都很清楚。','小安想讓它更漂亮，又在字上面畫滿了彩帶。',name==='畫蛇添足'?'本來已經完成，偏要多加幾筆，反而看不清楚。真是畫蛇添足！':'本來想讓海報更好看，結果大家連日期都看不清，真是弄巧成拙。']:['書展海報寫好了，還有一片空白。','小安把打開的書畫成一隻展翅的鳥。',({'相得益彰':'文字告訴大家活動內容，圖畫吸引大家來看。兩者搭配得相得益彰。','耳目一新':'大家看慣了只有文字的海報，這次的設計讓人耳目一新。','別出心裁':'把書頁變成翅膀，這個與眾不同的設計真是別出心裁。'})[name]]
+      return set('school',a,[[lines[0],[]],[lines[1],[...swap('first','after'),['bow','a']]],[lines[2],swap('b','mood')]])
+    }
+    if(['對牛彈琴','深入淺出','對症下藥','防微杜漸','一勞永逸','按部就班','事與願違','輕而易舉','以身作則','手忙腳亂','原封不動','反求諸己','束手無策','集思廣益','一言九鼎','七零八落'].includes(name)){
+      const lesson={
+        對牛彈琴:['哥哥興沖沖地跟剛上幼兒園的妹妹講分數。','哥哥說：「分母不同，要先通分。」妹妹聽得一頭霧水。','哥哥發現自己像在對牛彈琴，於是改用妹妹熟悉的圖畫書來說明。'],
+        對症下藥:['小晴每天都找不到要帶的書。','她發現原因了，課本和課外書全混在一起。','把書分類放好，隔天很快就找到了。找出原因再處理，就是對症下藥。'],
+        防微杜漸:['書架上開始有人隨手亂放書。','班長擔心越堆越亂，趁現在只有幾本，趕緊整理。','大家約好看完就放回原位。小問題剛出現就處理，叫做防微杜漸。'],
+        一勞永逸:['每次整理圖書角，大家都得重新猜每一類書放哪裡。','小晴花了一個下午，替每一層書架貼上固定的分類標籤。','從此不用再猜位置。花一次工夫，長久省事，真是一勞永逸。'],
+        按部就班:['整理圖書角有三個步驟。','先把書收齊，再依顏色分類。','最後放上書架。大家按部就班，很快就整理好了。'],
+        輕而易舉:['書架最上層太高，小晴怎麼也夠不到。','她請高個子的哥哥來幫忙。','哥哥手一伸，就輕而易舉地把書放上去了。'],
+        以身作則:['班長提醒大家，看完的書要放回去。','他自己讀完，立刻把書放回原位。','同學看見了也跟著做。班長用行動以身作則。'],
+        反求諸己:['找不到書時，小安原本想怪同學。','他停下來想了想：「我昨天看完，有放回去嗎？」','原來是自己忘了。他先檢查自己的做法，這就是反求諸己。'],
+        束手無策:['明天就要還書了，可是借來的那一本不見了。','小安翻遍書桌，又仔細找過書架。','他想不出還能去哪裡找，急得束手無策。'],
+        集思廣益:['圖書角常常亂成一團，大家一起想辦法。','小晴提議按顏色分類，小安建議在書架貼上標籤。','把兩個人的主意合起來，找書方便多了。這就是集思廣益。'],
+        一言九鼎:['大家爭論了很久，都拿不定主意要怎麼排書。','大家最敬重的圖書老師說：「按照書的種類排，最好找。」','大家立刻採納。老師的一句話就能影響決定，真是一言九鼎。'],
+        七零八落:['剛才還疊得整整齊齊的書，被撞了一下。','書本滑到桌上，有的還掉到地上。','原來的一疊書散得七零八落。']
+      }[name]
+      if(lesson){
+        const a={a:kid('👦',16,59,16),b:kid(name==='一言九鼎'?'👩':'👧',85,59,name==='對牛彈琴'?12:16),desk:obj('table',36,77,35),shelf:obj('shelf',64,59,24),p:obj('novel',33,59,12),q:obj('novel2',36,54,12)}
+        const spill=name==='七零八落',talk=name==='對牛彈琴',stuck=name==='束手無策'
+        if(talk||stuck)a.face=face(talk?'😕':'😟',talk?85:16,59,talk?12:16,talk?'b':'a')
+        if(['集思廣益','一勞永逸'].includes(name))a.tags=obj('tags',64,59,24,true)
+        return set('school',a,[[lesson[0],[['bow','a']]],[lesson[1],talk?swap('b','face'):[go('q',spill?50:63,spill?87:47)]],[lesson[2],stuck?swap('a','face'):[go('p',spill?22:talk?74:64,spill?83:talk?65:60),...(a.tags?[show('tags')]:[])]]])
+      }
+    }
+    if(name==='破鏡重圓')return set('home',{a:kid('👨',15),b:kid('👩',85),c:face('😊',39),d:face('😊',61,58,16,'b')},[
+      ['這對夫妻因為誤會，分開住了好幾年。',[]],['兩人終於把話說開，互相道歉。',[go('a',39,58),go('b',61,58)]],['後來他們重新生活在一起，親友都替他們破鏡重圓感到高興。',[...swap('a','c'),...swap('b','d')]]])
+    return null
+  }
   function script(x){
+    const custom=daily(x.idiom)
+    if(custom)return custom
     const A=x.anim
     const enter=k=>['in',k],move=(k,x,y,ms=1200)=>['mv',k,[x,y,ms]]
     const swap=(a,b)=>[['out',a],enter(b)]
@@ -572,6 +702,7 @@
   }
 
   function build(x) {
+    x=H3A.ui.idiomEntry?H3A.ui.idiomEntry(x):x;
     var A = script(x);
     var stage = h('div', { class: 'ia-stage ia-' + (A.bg || 'room'), role: 'img', 'aria-label': x.idiom + '的動畫' });
     stage.innerHTML = landscape(A.bg);
@@ -588,7 +719,8 @@
         /* 有身體的人物整個比較高，字小一點，才不會太大 */
         /* 'as:演員名'：換表情時穿一樣的衣服（例如小明變成 🤐） */
         var same = d.slice(4).filter(function (v) { return /^as:/.test(v); })[0];
-        if (!o) { var ck = same ? same.slice(3) : k; o = actors[k] = { el: figure(ck, d[0], (A.a[ck] || [])[0]), size: d[3] }; stage.appendChild(o.el); }
+        if (!o) { var ck = same ? same.slice(3) : k; o = actors[k] = { el: figure(ck, d[0], (A.a[ck] || [])[0]), size: d[3] }; if(o.el.classList.contains('ia-art') && (['shelf'].includes(d[0]) || (d[2]>=68 && /[🚗🏠🏡🚓🚚🚲🐕🧒🏪🌳🏫🏢🧸🍎📦]/u.test(d[0]))))o.el.classList.add('ia-floor');
+          stage.appendChild(o.el); }
         o.el.getAnimations && o.el.getAnimations().forEach(function (an) { an.cancel(); });
         o.el.classList.remove("stepping"); o.x = d[1]; o.y = d[2];
         o.flip = d.indexOf('f', 4) >= 4;
@@ -605,7 +737,7 @@
       var el = o.el, b = base(o), arg = step[2], run = token;
       if (step[0] === 'mv') el.classList.add('stepping');
       switch (step[0]) {
-        case 'in': return anim(el, [{ opacity: 0, transform: b + ' scale(.3)' }, { opacity: 1, transform: b + ' scale(1)' }], 500, true).then(function () { if (run !== token) return; el.style.opacity = '1'; });
+        case 'in': return anim(el, [{ opacity: 0, transform: b + ' scale(.94)' }, { opacity: 1, transform: b + ' scale(1)' }], 500, true).then(function () { if (run !== token) return; el.style.opacity = '1'; });
         case 'out': return anim(el, [{ opacity: 1 }, { opacity: 0 }], 500, true).then(function () { if (run !== token) return; el.style.opacity = '0'; });
         case 'mv':
           var from = { left: o.x + '%', top: o.y + '%' }, to = { left: arg[0] + '%', top: arg[1] + '%' };
@@ -613,9 +745,9 @@
           return anim(el, [from, to], arg[2] || 1200, true).then(function () { if (run !== token) return; el.classList.remove('stepping'); el.style.left = to.left; el.style.top = to.top; });
         case 'jump': return anim(el, [{ transform: b }, { transform: b + ' translateY(-30%)' }, { transform: b }, { transform: b + ' translateY(-30%)' }, { transform: b }], 900);
         case 'shake': return anim(el, [{ transform: b }, { transform: b + ' translateX(-8%)' }, { transform: b + ' translateX(8%)' }, { transform: b + ' translateX(-8%)' }, { transform: b }], 600);
-        case 'wig': return anim(el, [{ transform: b }, { transform: b + ' rotate(-15deg)' }, { transform: b + ' rotate(15deg)' }, { transform: b + ' rotate(-15deg)' }, { transform: b }], 900);
-        case 'bob': return anim(el, [{ transform: b }, { transform: b + ' translateY(-15%)' }, { transform: b }, { transform: b + ' translateY(-15%)' }, { transform: b }], 1400);
-        case 'pop': return anim(el, [{ transform: b }, { transform: b + ' scale(1.4)' }, { transform: b }], 600);
+        case 'wig': return anim(el, [{ transform: b }, { transform: b + ' rotate(-6deg)' }, { transform: b + ' rotate(6deg)' }, { transform: b + ' rotate(-6deg)' }, { transform: b }], 900);
+        case 'bob': return anim(el, [{ transform: b }, { transform: b + ' translateY(-6%)' }, { transform: b }, { transform: b + ' translateY(-6%)' }, { transform: b }], 1400);
+        case 'pop': return anim(el, [{ transform: b }, { transform: b + ' scale(1.10)' }, { transform: b }], 600);
         case 'spin': return anim(el, [{ transform: b + ' rotate(0)' }, { transform: b + ' rotate(360deg)' }], 900);
         case 'bow': return anim(el, [{ transform: b }, { transform: b + ' rotate(18deg)' }, { transform: b + ' rotate(18deg)' }, { transform: b }], 1200);
         case 'fall': return anim(el, [{ transform: b }, { transform: b + ' rotate(85deg) translateX(20%)' }], 700, true);
