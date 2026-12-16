@@ -105,8 +105,10 @@
             return h('td', { class: 'ws-pbox' }, h('div', { class: 'ws-pcard' + (c.box ? '' : ' ws-pcard-join') }, h('div', { class: 'ws-pword' }, c.t || ''),
               c.box && c.label ? h('div', { class: 'ws-plabel' }, c.label) : null));
           }));
-          return h('tr', {}, row.cells.map(function (c) {
-            return c.box ? h('td', { class: 'ws-pbox' }, '（', h('span', { class: 'ws-pin' }, c.t || ''), '）') : h('td', { class: 'ws-pjoin' }, c.t);
+          /* 空括號的長度跟著例子那一塊的字數（長的短句才寫得下，老師要求） */
+          return h('tr', {}, row.cells.map(function (c, j) {
+            var ref = (it.rows[0].cells[j] || {}).t || '';
+            return c.box ? h('td', { class: 'ws-pbox' }, '（', h('span', { class: 'ws-pin', style: '--pl:' + ref.length }, c.t || ''), '）') : h('td', { class: 'ws-pjoin' }, c.t);
           }));
         }))));
         if (it.parts) return sentenceItem(it, vert);

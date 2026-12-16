@@ -186,7 +186,7 @@
         w.pattern.forEach(function (pt) {
           var ex = (pt.examples || []).concat((pt.conj || []).map(function (c) { return c.full; }));
           var models = (pt.whole || []).map(function (x) { return x.model; }).concat((pt.half || []).map(function (x) { return x.front + x.model; }));
-          var times = w.pattern.length === 1 ? 2 : 1;
+          var times = 1; /* 老師要求：高組寫一句即可 */
           for (var i = 0; i < times && i < ex.length; i++) {
             items.push({ q: '【' + pt.title + '】例：' + ex[i] + '\n＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿', a: '參考：' + (models[i] || models[0] || ex[i]), line: true });
           }
