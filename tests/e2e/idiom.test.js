@@ -53,7 +53,7 @@ async function tapTiles(p, word) {
 
 test('生字變成語：學成語（兩個一組：卡片→排字→放進句子）、看情境、配對', async () => {
   const p = await page(); await p.goto(BASE + '#/L06/idiom?s=bear');
-  await p.waitForSelector('.step-tab'); assert.deepEqual(await p.$$eval('.step-tab', x => x.map(e => e.dataset.step)), ['learn', 'situation', 'match']);
+  await p.waitForSelector('.step-tab'); assert.deepEqual(await p.$$eval('.step-tab', x => x.map(e => e.dataset.step)), ['learn', 'situation', 'match']); const IDI = await p.evaluate(list => list.map(x => H3A.ui.idiomEntry ? H3A.ui.idiomEntry(x) : x), W.idioms); /* 成語白話釋義、例句在 idiom.js 改寫過 */
   let first = true;
   for (let g = 0; g < 3; g++) {
     await p.waitForSelector('.idiom-card');
@@ -61,7 +61,7 @@ test('生字變成語：學成語（兩個一組：卡片→排字→放進句�
     for (let k = 0; k < 2; k++) {
       await p.waitForSelector('.order-tile');
       const prompt = await p.textContent('.prompt h2');
-      const it = W.idioms.find(x => prompt.includes(x.meaning));
+      const it = IDI.find(x => prompt.includes(x.meaning));
       assert.ok(it, prompt);
       if (first) {
         first = false;
@@ -85,7 +85,7 @@ test('生字變成語：學成語（兩個一組：卡片→排字→放進句�
     for (let k = 0; k < 2; k++) {
       await p.waitForSelector('.drag-chip');
       const chip = await p.textContent('.drag-chip');
-      const it = W.idioms.find(x => x.idiom === chip);
+      const it = IDI.find(x => x.idiom === chip);
       assert.ok(await p.$('.option .blank-box'), '空格畫成方框');
       const fi = await p.$$eval('.option', (os, a) => os.findIndex(o => o.querySelector('.option-text').textContent === a.replace(/＿+/, '')), it.fill.options[0]);
       const a = await (await p.$('.drag-chip')).boundingBox(), b = await (await p.$(`.option[data-index="${fi}"]`)).boundingBox();
@@ -99,7 +99,7 @@ test('生字變成語：學成語（兩個一組：卡片→排字→放進句�
   for (let k = 0; k < 6; k++) {
     await p.waitForSelector('.option:not(:disabled)');
     const t = await p.textContent('.prompt h2');
-    const it = W.idioms.find(x => t.includes(x.situation));
+    const it = IDI.find(x => t.includes(x.situation));
     assert.ok(it, t);
     const idx = await p.$$eval('.option', (os, a) => os.findIndex(o => o.querySelector('.option-text').textContent === a), it.idiom);
     await p.click(`.option[data-index="${idx}"]`);
