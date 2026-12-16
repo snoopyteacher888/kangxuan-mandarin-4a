@@ -1064,6 +1064,25 @@
     }
     for(const k of Object.keys(A.feet))if(!A.a[k])delete A.feet[k]
     for(const d of Object.values(A.a))if(['☀️','🌙'].includes(d[0])&&['park','farm'].includes(A.bg)){d[1]=54;d[2]=14;d[3]=10}
+    if(n==='墨守成規'){A.a.tank[2]=69;A.a.tap[2]=56;A.a.pail[2]=67;for(const [,steps] of A.s)for(const t of steps)if(t[1]==='pail')t[2][1]=67}
+    if(n==='步步為營'){
+      A.back='<svg class="ia-set" viewBox="0 0 640 360"><path d="M124 175Q265 218 571 163L553 360H179Z" fill="#60b8c3" stroke="#f0d494" stroke-width="9"/><path d="M160 205q20 6 40 0m143 13q17 8 40 0m56 58h31m-267 34h74m104 11h72" stroke="#b4e8de" fill="none" stroke-width="4" stroke-linecap="round"/></svg>'
+      for(const k of ['s1','s2','s3']){A.a[k][2]=77;A.a[k][3]=13}
+      for(const [,acts] of A.s)for(const t of acts)if(t[0]==='mv')t[2][1]=51
+      A.a.flag[1]=95;A.a.flag[3]=8
+    }
+    if(n==='汗流浹背'){
+      delete A.a.shirt;delete A.a.drop
+      A.s[3][1]=[bow('hot')]
+      A.s[3][0]='他停下來喘口氣，汗水已經把背上的衣服都弄溼了。'
+    }
+    if(n==='風雨無阻'){
+      A.a={rider:O('👦',8,66,9),...A.a}
+      A.front.add('rider');A.front.add('bike');delete A.a.wind
+      const ride=x=>[mv('bike',x,84,950),mv('rider',x,66,950)]
+      A.s[1][1]=ride(30)
+      A.s[2][1]=[on('p1'),...ride(56),...ride(80),['deliver','p2',950],['deliver','p3',1900]]
+    }
     const visible=new Set(Object.keys(A.a).filter(k=>!A.a[k].includes('h')))
     A.s.forEach(([line,acts],i)=>{
       const valid=acts.filter(t=>A.a[t[1]])
@@ -1125,6 +1144,7 @@
       var el = o.el, b = base(o), arg = step[2], run = token;
       if (step[0] === 'mv') el.classList.add('stepping');
       switch (step[0]) {
+        case 'deliver': return wait(arg).then(()=>run===token?act(['in',step[1]]):undefined);
         case 'in': return anim(el, [{ opacity: 0, transform: b + ' scale(.94)' }, { opacity: 1, transform: b + ' scale(1)' }], 500, true).then(function () { if (run !== token) return; el.style.opacity = '1'; });
         case 'out': return anim(el, [{ opacity: 1 }, { opacity: 0 }], 500, true).then(function () { if (run !== token) return; el.style.opacity = '0'; });
         case 'mv':
@@ -1154,7 +1174,15 @@
         chain = chain.then(function () {
           if (my !== token) return;
           cap.textContent = seg[0];
-          var acts = (seg[1] || []).map(act);
+          // 同一位演員要依序走完各段路，不同演員仍同步移動。
+          const paths=new Map()
+          var acts=(seg[1] || []).map(step=>{
+            if(step[0]!=='mv')return act(step)
+            const prior=paths.get(step[1])
+            const next=prior?prior.then(()=>my===token?act(step):undefined):act(step)
+            paths.set(step[1],next)
+            return next
+          })
           return Promise.all([Promise.all(acts), wait(STEP), H3A.tts.speak(seg[0])]);
         });
       });
