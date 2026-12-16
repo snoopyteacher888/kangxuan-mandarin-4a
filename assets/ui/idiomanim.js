@@ -19,6 +19,11 @@
   .ia-stage .ia-set{position:absolute;inset:0;width:100%;height:100%}
   .ia-stage .ia-person{filter:drop-shadow(0 2px 1px #3521321a)}
   .ia-stage .ia-person svg,.ia-stage .ia-art svg{width:100%;height:100%;display:block;overflow:visible}
+  @keyframes iaFlutter{to{transform:rotate(-25deg) scaleY(.45)}} .ia-stage .flutter{animation:iaFlutter .34s alternate infinite ease-in-out} @keyframes trailWalk{from{transform:rotate(-21deg)}to{transform:rotate(21deg)}}
+  .ia-stage .stepping .trail-leg{animation:trailWalk .19s linear infinite alternate}
+  .ia-stage .stepping .trail-leg.offbeat{animation-direction:alternate-reverse}
+  .ia-stage .stepping .pony-neck{transform-origin:73px 39px;animation:iaNodHorse .38s ease-in-out infinite alternate}
+  @keyframes iaNodHorse{to{transform:rotate(6deg)}}
   .ia-stage .ia-art{width:1em;height:1em;isolation:isolate}
   .ia-stage .ia-actor:not(.ia-person):not(.ia-art){font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;filter:drop-shadow(0 2px 1px #382c3738)}
   .ia-stage .ia-floor::before{content:"";position:absolute;left:10%;right:10%;top:89%;height:8%;background:#553b2640;border-radius:50%;filter:blur(.021em);z-index:-1}
@@ -518,7 +523,76 @@
     art=art.replace(/stroke="#342536" stroke-width="3.6"/,'stroke="#503e36" stroke-opacity=".64" stroke-width="1.6"').replace('stroke="#38263a" stroke-width="3"','stroke="#6f4941" stroke-opacity=".5" stroke-width="1.2"')
     return art.replace(/<svg[^>]*>/,s=>s+'<defs>'+defs+'</defs>')
   }
+  function trailHorse(){
+    const leg=(x,other,back)=>`<g class="trail-leg ${other?'offbeat':''}" style="transform-origin:${x}px 65px"><path d="M${x-5} 60q-2 10 2 17l-1 15h6l2-16 2-16Z" fill="${back?'#834335':'#bb6342'}"/><path d="M${x-4} 90h7l3 5H${x-5}Z" fill="#422e35"/></g>`
+    return `<svg viewBox="0 0 100 100" stroke="#482933" stroke-width="1.15" stroke-linejoin="round">
+      ${leg(35,1,1)}${leg(66,0,1)}
+      <path d="M26 51C7 44 14 69 1 74Q18 77 19 62L25 58" fill="#552e36"/>
+      <path fill="#ba633b" d="M20 63Q15 45 35 46L58 48Q64 47 67 32L77 25 84 42 71 63Q68 77 43 70L30 74Q19 73 20 63"/>
+      ${leg(25,0,0)}${leg(58,1,0)}
+      <path d="M59 46Q58 35 68 26L77 26 69 36 70 42 65 40 65 49Z" fill="#4d2734"/>
+      <path fill="#225b64" d="M30 46H55V60Q41 65 30 59Z"/><path d="M32 55Q41 59 54 55" stroke="#ffcf72" fill="none" stroke-width="2"/>
+      <path fill="#354262" d="M35 41L50 42 54 49 48 61H42L44 51Q30 52 35 41Z"/><path fill="#60332a" d="M41 57H50L49 61 55 64 54 66H41Z"/>
+      <path d="M34 42Q32 26 42 25Q50 23 52 42Z" fill="#167b80"/>
+      <circle cx="43" cy="18" r="11" fill="#ffd19b"/><path d="M31 18Q30 1 45 4Q56 5 56 14L60 16 40 16 36 23Z" fill="#284457"/>
+      <path d="M33 12Q44 10 55 12" fill="none" stroke="#ffb453" stroke-width="2"/><circle cx="49" cy="20" r="1.5"/><path d="M48 25h4"/>
+      <g class="pony-neck"><path fill="#c7774a" d="M69 30L66 18 76 24 82 16 84 26Q91 28 91 36L98 43Q99 54 89 53L72 43Q64 39 69 30Z"/>
+      <path d="M68 30Q71 19 86 25L78 32 79 27Z" fill="#552e36"/>
+      <path d="M85 39Q95 38 98 45Q99 54 89 53L81 48Z" fill="#f5bb86"/><circle cx="94" cy="45" r="1.5"/><circle cx="81" cy="34" r="2.6"/><circle cx="82" cy="33" r=".9" fill="white" stroke="none"/>
+      <path d="M72 28L78 43 91 40M87 41L84 49Q72 58 55 39" fill="none" stroke="#523642" stroke-width="1.9"/></g>
+      <path d="M43 32L48 38 56 38" fill="none" stroke="#176471" stroke-width="6" stroke-linecap="round"/><circle cx="57" cy="38" r="3" fill="#ffc188"/>
+    </svg>`
+  }
+  const escarpment=`<svg class="ia-set" viewBox="0 0 640 360" preserveAspectRatio="none">
+    <path fill="#84babb" d="M0 149L67 93 141 180 247 124 320 170 424 70 561 216 640 122V360H0Z"/>
+    <path fill="#eefbf9" d="M377 115L424 70 470 119 433 104 427 116 410 99Z"/>
+    <path fill="#569597" d="M0 210L175 129 262 207 403 138 527 211 640 143V360H0Z"/>
+    <path fill="#327772" d="M0 214L181 163 372 206 511 274 640 189V360H0Z"/>
+    <path fill="#93cbcc" d="M509 272Q605 301 520 315T505 360H576Q500 341 555 326T509 272"/>
+    <path fill="#765448" d="M0 217L446 213 462 236 438 249 443 297 419 315 415 360H0Z"/>
+    <path fill="#ae714d" d="M0 237L432 229 404 273 402 315 391 347 384 278 367 258 338 360H0Z"/>
+    <path fill="#d79661" d="M0 242L346 247 280 270 260 326 225 277 122 266 90 302 69 268 0 296Z"/>
+    <path fill="#73ab50" d="M0 189Q171 183 420 201L459 221 438 241 306 243 251 250 209 240 0 248Z"/>
+    <path fill="#edc284" d="M0 201Q194 208 421 210L457 222 424 231Q242 222 0 234Z"/>
+    <path fill="#387557" d="M0 207V141L21 92 42 148 33 146 52 173 39 170 62 199 54 173 74 126 93 174 84 171 107 202Z"/>
+    <path stroke="#fce0a1" stroke-linecap="round" stroke-width="4" d="M15 215h46m62 10h31m68-12h20m125 10h25"/>
+    <path fill="#684c40" d="M640 231L585 248 592 267 576 299 581 360H640Z"/><path fill="#80a549" d="M640 224L577 243 583 255 640 249Z"/>
+    </svg>`
+  const grove=`<svg class="ia-set" viewBox="0 0 640 360" preserveAspectRatio="none">
+    <ellipse cx="171" cy="297" rx="133" ry="18" fill="#234935" opacity=".25"/>
+    <path fill="#277654" d="M-9 146V0H297Q364 76 261 92Q271 153 193 136Q158 212 85 184Q19 202 -9 146"/>
+    <path fill="#54a94d" d="M0 0H281Q343 34 277 62Q216 103 187 76Q165 130 98 111Q51 162 0 125Z"/>
+    <path fill="#8ecb51" d="M0 0H248Q245 34 184 25Q148 77 91 54Q64 106 0 87Z"/>
+    <path fill="#985838" stroke="#683f2c" stroke-width="4" stroke-linejoin="round" d="M71 296Q136 274 122 182L62 93 125 141 161 49 174 144Q232 169 314 137L365 96 345 141 423 128Q379 161 317 168L259 186 190 187Q182 270 249 298L180 286 153 307 135 287Z"/>
+    <path fill="#c68046" d="M110 280Q160 253 131 151L148 170 155 94Q152 188 282 159L164 181Q157 263 185 277L151 266Z"/>
+    <g fill="#42944a"><path d="M357 115Q338 49 381 55Q400 82 357 115M381 140Q415 95 453 112Q442 144 381 140M123 285Q72 214 67 264L95 289Q25 266 65 299H125Z"/></g>
+    <path fill="#533125" d="M208 133Q265 108 327 131L307 156H232Z"/>
+  </svg>`
+  function wildBird(small){
+    return `<svg viewBox="0 0 100 100" stroke="#24384b" stroke-linejoin="round" stroke-width="2">
+    <path fill="#274963" d="${small?'M36 60L17 51 23 69 41 77':'M60 54L98 37 86 52 99 51 70 68'}"/>
+    <path fill="${small?'#889db2':'#296994'}" d="M21 54Q14 29 41 24L33 15 52 22 50 14Q81 21 77 53Q82 81 52 85Q19 83 21 54Z"/>
+    <path fill="#ffdfba" stroke="none" d="M25 62Q44 40 73 51Q79 81 53 83Q32 82 25 62"/>
+    <path fill="#ee9f3c" d="${small?'M68 42L96 34 77 49 93 53 68 56Z':'M28 40L3 48 27 52Z'}"/>
+    <circle cx="${small?57:37}" cy="38" r="6" fill="#152336"/><circle cx="${small?59:39}" cy="36" r="2.2" fill="white" stroke="none"/>
+    <g class="flutter" style="transform-origin:49px 55px"><path fill="${small?'#607b9a':'#3c85b7'}" d="${small?'M48 56Q35 38 18 47L24 54 14 55Q27 74 45 66Z':'M45 55Q57 16 94 8L86 26 95 24 80 42 91 39Q71 69 45 61Z'}"/></g>
+    </svg>`
+  }
+  function detail(icon){
+    if(icon==='jug')return '<svg viewBox="0 0 100 100" stroke="#29595a" stroke-width="4"><path d="M32 42Q0 28 5 58Q7 80 36 74" fill="none"/><path d="M19 30H65V58L92 33 99 43 65 79V85H19Z" fill="#43a790"/><path d="M21 42H61" stroke="#88d6c4"/></svg>'
+    if(icon==='lily')return '<svg viewBox="0 0 100 100"><ellipse cx="45" cy="86" rx="42" ry="8" fill="#45875e"/><path d="M46 87Q57 56 48 38" stroke="#33683e" stroke-width="4" fill="none"/><path d="M48 50Q19 49 10 23Q24 22 36 28Q34 11 50 2Q63 13 63 29Q80 21 90 22Q78 49 48 50" fill="#f17a9b" stroke="#b44572" stroke-width="2"/><path d="M50 48Q31 35 50 10Q68 35 50 48" fill="#ffdfec"/></svg>'
+    if(icon==='nestling'||icon==='swallow')return wildBird(icon==='nestling')
+    if(icon==='nestRim')return '<svg viewBox="0 0 100 100"><path d="M1 39Q55 55 99 39L87 63Q51 76 14 63Z" fill="#834528" stroke="#643821" stroke-width="2"/><path d="M4 43L68 58M21 61L88 45M32 65L94 54M23 43L78 62" fill="none" stroke="#d8a258" stroke-width="4" stroke-linecap="round"/></svg>'
+    if(icon==='hoop')return '<svg viewBox="0 0 100 100" stroke="#654336" stroke-width="4" fill="none"><path d="M78 95V18H51"/><rect x="47" y="8" width="44" height="30" fill="#f6f1df"/><path d="M30 35L36 55H56L62 35Z" stroke="#ffffed" fill="#b0d6de"/><path d="M25 35H66" stroke="#cb5423"/><path d="M63 95H94" stroke-width="8"/></svg>'
+    if(icon==='net')return '<svg viewBox="0 0 100 100"><path d="M4 92V30H96V92Z" fill="#d6f1ec" fill-opacity=".65" stroke="#faf9df" stroke-width="5"/><path stroke="#658a89" fill="none" d="M20 30V92M36 30V92M52 30V92M68 30V92M84 30V92M4 46H96M4 62H96M4 78H96"/></svg>'
+    if(icon==='mic')return '<svg viewBox="0 0 100 100" stroke="#3d4250" stroke-width="4"><path d="M32 97H68M50 97V25L32 18"/><rect x="25" y="14" width="31" height="11" rx="5" fill="#79808a"/><circle cx="23" cy="19" r="9" fill="#55556c"/></svg>'
+    if(icon==='line')return '<svg viewBox="0 0 100 100"><path d="M5 50H95" stroke="#8c542d" stroke-width="2"/><path d="M6 50H94" stroke="#eabc7a" stroke-dasharray="1 1"/><path d="M49 49L51 49 53 57 50 55 48 58Z" fill="#c23629"/></svg>'
+    if(icon==='paperwork')return '<svg viewBox="0 0 100 100"><rect x="10" y="7" width="80" height="89" fill="#fffceb" stroke="#987154" stroke-width="3"/><path stroke="#9daba7" stroke-width="4" d="M21 30H75M21 45H77M21 60H63M21 75H72"/></svg>'
+    if(icon==='trail')return trailHorse()
+  }
   function artwork(icon){
+    const custom=detail(icon);if(custom)return custom
+
     if(icon==='greens')return '<svg viewBox="0 0 100 100"><g fill="#559444" stroke="#357240" stroke-width="2"><ellipse cx="31" cy="64" rx="20" ry="12"/><ellipse cx="66" cy="62" rx="23" ry="14"/><ellipse cx="48" cy="55" rx="22" ry="16" fill="#83be50"/><path d="M18 53Q45 55 52 73Q27 76 18 53" fill="#b6d96a"/></g></svg>'
     if(natural[icon])return '<svg viewBox="0 0 100 100" stroke="none">'+natural[icon]+'</svg>' 
     if(icon==='🟫')return '<svg viewBox="0 0 100 100"><rect x="0" y="0" width="100" height="100" rx="6" stroke="#865036" stroke-width="3" fill="#d4894f"/><path d="M1 8Q1 1 7 1H96V13H1Z" fill="#ffc979"/><path d="M13 23H40M80 86H95" stroke="#edac73" stroke-width="5" stroke-linecap="round"/></svg>'
@@ -824,11 +898,190 @@
     A.feet=feet;A.front=front;A.decor=decor?'<svg class="ia-set" style="z-index:2;pointer-events:none" viewBox="0 0 100 100" preserveAspectRatio="none">'+decor+'</svg>':''
     return A
   }
+  function review(x,A){
+    const n=x.idiom,has=names=>names.split(' ').includes(n),orig=A.s.map(r=>r[0])
+    const mv=(k,x,y,ms=1200)=>['mv',k,[x,y,ms]],on=k=>['in',k],off=k=>['out',k],bow=k=>['bow',k],hop=k=>['jump',k],nod=k=>['wig',k],glow=k=>['shine',k]
+    const O=(icon,x,y=62,w=14,h=false)=>[icon,x,y,w,...(h?['h']:[])]
+    function scene(bg,a,actions,lines=orig,back=''){
+      return {bg,a,s:lines.map((l,i)=>[l,actions[i]||[]]),feet:{},front:new Set(),decor:'',back}
+    }
+    if(n==='懸崖勒馬')return scene('sky',{mount:O('trail',15,42,26)},[[mv('mount',41,42,1650)],[mv('mount',55,42,930)],[['rein','mount']],[mv('mount',49,42,1300)]],['騎手沿著山路往前跑。','他忽然看見，前面的路在懸崖邊就斷了！','他趕緊拉住韁繩，讓馬停在崖邊。','他帶著馬退回安全的地方。發現自己快要做錯事，及時停下來，就叫懸崖勒馬。'],escarpment)
+    if(n==='老馬識途')return scene('park',{house:O('🏡',85,55,18),mount:O('trail',19,61,23)},[[nod('mount')],[mv('mount',30,61)],[mv('mount',56,61,1850)],[mv('mount',70,61)]],['小明騎著老馬，在山路上迷了路。','他讓老馬自己選路。','老馬記得走過的路，一步一步往家裡走。','老馬把小明帶回了家。有經驗的人熟悉情況，知道該怎麼做。'])
+    if(has('羽毛未豐 傷天害理')){
+      const risk=n==='傷天害理'
+      const a={baby:O('nestling',42,32,14),nest:O('nestRim',42,39,19),mother:O('swallow',81,23,17)}
+      if(risk)a.child=O('👦',88,62,15)
+      return scene('park',a,risk?[[],[mv('child',53,62)],[mv('mother',58,28)],[mv('child',78,62)]]:[[],[mv('mother',60,23,1650)],[['tryWing','baby']],[mv('mother',60,29)]],risk?['樹枝上有一窩小鳥。','有人想把鳥巢拿走。','鳥媽媽急得在巢邊飛來飛去。','有人勸他停手。讓幼鳥失去家，實在太殘忍了。']:['樹枝上的鳥巢裡，有一隻羽毛還沒長齊的雛鳥。','看見媽媽飛過來，牠也想飛。','牠拍了拍短短的翅膀，還飛不起來，只好留在巢裡。','羽毛未豐也用來形容一個人的能力還不夠，需要再學習。'],grove)
+    }
+    const field='<svg class="ia-set" viewBox="0 0 640 360" preserveAspectRatio="none"><path d="M0 181H640V360H0Z" fill="#72b564"/><path d="M0 201H640M0 330H640M320 201V330M40 201L4 330M600 201L636 330" stroke="#ecf2c1" stroke-width="4"/><ellipse cx="320" cy="272" rx="94" ry="39" fill="none" stroke="#ecf2c1" stroke-width="4"/></svg>'
+    const road='<svg class="ia-set" viewBox="0 0 640 360" preserveAspectRatio="none"><path fill="#dfd9bf" d="M0 208H640V360H0Z"/><path fill="#68727a" d="M0 238H640V360H0Z"/><path stroke="#ffdd8d" stroke-width="6" stroke-dasharray="52 32" d="M0 329H640"/></svg>'
+    const theatre='<svg class="ia-set" viewBox="0 0 640 360" preserveAspectRatio="none"><path fill="#373153" d="M0 0H640V360H0Z"/><path fill="#fff0ae" opacity=".16" d="M231 0H399L524 266H111Z"/><path fill="#cb905d" d="M0 240H640V360H0Z"/><path fill="#995838" d="M0 306H640V360H0Z"/><path fill="#a73849" d="M0 0H640V269H586L611 164Q548 99 524 21Q308 100 116 21Q92 99 29 164L54 269H0Z"/><path d="M0 167H40M600 167H640" stroke="#f8ca6c" stroke-width="10"/></svg>'
+    const duo=()=>({a:O('👧',22),b:O('👦',79)})
+    if(has('揚眉吐氣 先發制人 無懈可擊 捲土重來 背水一戰 額手稱慶 十拿九穩')){
+      const basket=has('額手稱慶 十拿九穩'),keeper=n==='無懈可擊'
+      const a={goal:O(basket?'hoop':'net',83,basket?50:57,basket?36:28),p:O('👦',24),b:O('👧',keeper?65:43),ball:O(basket?'🏀':'⚽',33,basket?64:78,9)}
+      if(n==='背水一戰')return scene('park',{...a,c:O('🧒',59)},[[],[mv('p',30,62)],[bow('c'),bow('p'),bow('b')],[hop('c'),hop('p'),hop('b')]],orig,field)
+      if(basket)return scene('park',a,[[mv('b',46,62)],[['shoot','ball',[81,40,1250]]],[mv('ball',81,76,520)],[hop('p'),hop('b')]],n==='十拿九穩'?['小強每天都在這座球場練習投籃。','又到他最熟悉的位置了。他瞄準籃框，投出球。','球進了！他在這裡投十次，通常能進九次。','他很有把握能投進，這一球可以說是十拿九穩。']:orig,field)
+      return scene('park',a,keeper?[[mv('ball',59,70,760)],[mv('ball',33,78,850)],[mv('ball',59,72,700),bow('b')],[hop('b')]]:[[mv('b',48,62)],[mv('p',31,62),mv('ball',62,76)],[mv('ball',86,74,650)],[hop('b'),hop('p')]],n==='先發制人'?['比賽剛開始，對方還沒站好位置。','小安立刻帶球往前跑。','他先踢進一球，取得領先。','搶先行動，讓對方來不及應付，就叫先發制人。']:orig,field)
+    }
+    if(has('旗鼓相當 勢均力敵 分庭抗禮')){
+      const a={a:O('👦',17),b:O('👧',33),c:O('🧒',67),d:O('🧑',83),rope:O('line',50,68,76)}
+      const pull=z=>Object.keys(a).map(k=>mv(k,a[k][1]+z,a[k][2],950))
+      return scene('park',a,[[],pull(-3),pull(3),pull(0)],['兩隊同學正在拔河。','左邊用力拉，繩子往左移了一點。','右邊又把繩子拉了回來。','兩邊的力量很接近，誰也沒辦法把對方拉過來。'],field)
+    }
+    if(has('不同凡響 五體投地 盡善盡美 張口結舌 淋漓盡致')){
+      const a={l:O('👦',14,64,11),r:O('👧',86,64,11),p:O('🧑',50,53,17)}
+      let actions=[[bow('p')],[nod('l')],[nod('r')],[bow('p'),hop('l'),hop('r')]]
+      if(n==='不同凡響'&&orig[0].includes('魔術')){
+        a.hat=O('🎩',60,58,10)
+        for(let j=0;j<3;j++)a['bird'+j]=O('🕊️',60,54,10,true)
+        actions[1]=[0,1,2].flatMap(j=>[on('bird'+j),mv('bird'+j,23+j*27,26-j*4)])
+      }else if(n==='五體投地'){
+        a.card=O('🃏',59,56,8);a.found=O('🃏',22,68,8,true)
+        actions[1]=[off('card')];actions[2]=[on('found'),hop('l')]
+      }else if(n==='盡善盡美'){a.keys=O('🎹',50,67,27);actions[1]=[nod('p')];actions[2]=[bow('p')]}
+      else if(n==='淋漓盡致'){actions[1]=[bow('p')];actions[2]=[bow('r')]}
+      else{a.mic=O('mic',60,60,22);if(n==='張口結舌'){a.p[0]='👦';a.nervous=['😮',50,53,17,'h','as:p'];actions=[[],[nod('l')],[off('p'),on('nervous')],[['shake','nervous']]]}}
+      return scene('room',a,actions,orig,theatre)
+    }
+    if(n==='赴湯蹈火')return scene('park',{building:O('🏢',76,42,31),fire:O('🔥',73,41,12),truck:O('🚒',11,74,22),helper:O('👨',44,66,13,true),kid:O('🧒',69,70,10,true)},[[nod('fire')],[mv('truck',31,74,1300)],[on('helper'),mv('helper',58,66),on('kid')],[off('fire'),mv('helper',43,66),mv('kid',54,70)]],orig,road)
+    if(n==='怨聲載道')return scene('park',{barrier:O('🚧',84,74,19),car:O('🚗',34,78,22),van:O('🚙',12,78,21),a:O('😠',65,47,11),b:O('👩',48,47,11)},[[],[mv('car',54,78),mv('van',31,78)],[nod('a')],[nod('b')]],orig,road)
+    if(n==='天涯海角')return scene('park',{...duo(),house:O('🏡',50,51,22),plane:O('✈️',12,22,13,true),phone:O('📱',31,64,7,true),phone2:O('📱',70,64,7,true)},[[bow('a'),bow('b')],[on('plane'),mv('plane',55,16,1500)],[mv('plane',90,15),off('plane')],[on('phone'),on('phone2'),nod('a'),nod('b')]],orig)
+    if(n==='微乎其微')return scene('park',{leaf:O('🌱',53,69,19),drop:O('💧',52,26,3,true)},[[],[on('drop'),mv('drop',52,64,750)],[glow('drop')],[off('drop')]],['好久沒下雨了，菜園裡的小苗都快乾了。','天空只落下一小滴雨。','葉子沾了一點水，土還是乾的。','這點雨對缺水的菜園幫助微乎其微。'])
+    if(n==='豁然開朗')return scene('farm',{train:O('🚆',13,72,18),rock:O('⛰️',33,56,43)},[[mv('train',30,72)],[mv('train',40,72)],[mv('train',66,72)],[mv('train',87,72)]])
+    if(n==='同舟共濟')return scene('sea',{a:O('👧',18,54,10),b:O('👦',30,54,10),boat:O('🛶',24,64,31),wave:O('🌊',44,75,15)},[[nod('wave')],[bow('a'),bow('b')],...[46,71].map(z=>[mv('a',z-6,54),mv('b',z+6,54),mv('boat',z,64),mv('wave',z-21,76)])],['小船遇到大浪，快要偏離方向了。','兩個人商量好，一起出力。','他們一起划船，慢慢離開大浪。','兩個人一起克服困難，終於回到平靜的水面。'])
+    if(n==='心曠神怡')return scene('sea',{girl:O('👧',27,79,11),bird:O('🕊️',23,26,11)},[[mv('bird',43,20)],[mv('bird',72,26)],[nod('girl')],[hop('girl')]])
+    if(has('志同道合 扶老攜幼 莫逆之交 異口同聲 回心轉意 老馬識途'))for(const d of Object.values(A.a))if(KIND[d[0]]||FACE[d[0]])d[3]=Math.min(14,d[3])
+    if(n==='物以類聚')return scene('park',{...duo(),c:O('🧒',39),d:O('🧑',57),ball:O('⚽',13,79,9),book:O('📖',87,68,10)},[[],[mv('c',29,62),mv('a',13,62)],[mv('d',63,62)],[bow('d'),nod('b')]],['下課了，大家到公園玩。','愛踢球的同學跑到球旁邊。','喜歡閱讀的同學圍在一起看書。','喜好相近的人常聚在一起。'])
+    if(n==='隨機應變')return scene('school',{...duo(),teacher:O('👩',50,58,16),ball:O('⚽',31,80,10,true)},[[nod('teacher')],[bow('a')],[on('ball')],[mv('ball',70,80),hop('b')]],['老師原本要帶大家去操場踢球。','外面突然下起大雨。','老師改用軟球，教大家在教室裡玩滾球遊戲。','計畫遇到變化，就跟著改變做法。'])
+    if(n==='隔岸觀火'){A.a.left=O('👧',15);A.a.right=O('👦',85);A.a.owner=O('🧒',50);A.s[2][1].push(bow('owner'))}
+    if(n==='烏煙瘴氣'){A.a.left=O('😠',21);A.a.right=O('👦',75);A.s[1][1].push(nod('left'),nod('right'))}
+    if(n==='躍躍欲試')return scene('park',{a:O('👦',12),b:O('👧',29),c:O('🧒',45),teacher:O('👩',88),box:O('📦',67,67,19)},[[nod('teacher')],[hop('a'),hop('b')],[hop('c')],[mv('c',53,62)]],['老師在操場擺好跳箱。','同學們搶著說：「我先試試！」','小明也興奮地跳了起來。','他已經等不及要試一試了。'],field)
+    if(n==='大聲疾呼'){A.a.speaker=O('👧',26);A.a.boy=O('👦',57);A.s[1][1].push(nod('speaker'));A.s[3][1].push(bow('boy'),bow('speaker'))}
+    
+    if(n==='作繭自縛'||n==='瓜熟蒂落'){
+      const melon=n==='瓜熟蒂落'
+      return scene('farm',{tree:O('🌳',47,45,43),bug:O(melon?'🍈':'🐛',56,38,11),shell:O('🥚',56,38,13,true)},[[nod('bug')],[nod('bug')],melon?[mv('bug',56,81,650)]:[off('bug'),on('shell')],[]],melon?['樹上的果實慢慢長大。','果子熟了，果柄也開始鬆動。','果子自然落下，就像瓜熟了會從瓜藤上掉下來。','事情需要的條件都具備了，自然就會成功。']:orig)
+    }
+    if(n==='如虎添翼')return scene('school',{a:O('👧',24),b:O('👦',83,62,14,true),desk:O('table',51,77,41),art:O('poster',50,50,23),finish:O('pretty',50,50,23,true)},[[nod('a')],[on('b'),mv('b',73,62)],[off('art'),on('finish')],[hop('a'),hop('b')]],['小晴很會寫故事。','擅長畫畫的小安加入了她的創作小組。','有了小安的插圖，故事更吸引人了。','小晴本來就很有本事，加上小安的幫忙，簡直如虎添翼。'])
+    if(has('暗箭傷人 一手遮天'))return scene('school',{...duo(),p:O('👩',50),sheet:O('paperwork',32,68,10)},[[nod('a')],[mv('p',58,62),bow('a')],[mv('sheet',15,68),nod('b')],[bow('b')]],n==='暗箭傷人'?['小美寫好報告，準備交給老師。','老師走開時，同學偷偷藏起她的報告。','小美到處找不到，差點沒辦法交作業。','趁別人沒注意，偷偷做事害人，就是暗箭傷人。']:['班上要選校外教學的地點。','班長仗著自己能收選票，只留下他喜歡的地點。','他把其他選票藏起來，還不准同學告訴老師。','他利用手上的權力掩蓋真相，想要一手遮天。'])
+    if(has('登峰造極 飛黃騰達 如雷貫耳 洗耳恭聽 毛遂自薦 旁敲側擊 朝三暮四 陽奉陰違 為人作嫁 歷歷在目 隱惡揚善 心血來潮 金蟬脫殼 疲於奔命 巧奪天工')){
+      const cfg={
+        登峰造極:['👴','👧','paperwork','🖌️'],飛黃騰達:['🧑','👨','paperwork','💻'],如雷貫耳:['👩','👦','📚','📖'],洗耳恭聽:['👨','👧','📖','📚'],毛遂自薦:['👩','👧','📖','📚'],旁敲側擊:['👩','👦','🎁','🏀'],朝三暮四:['👦','👩','🎹','⚽','🎨'],陽奉陰違:['👩','👦','📖','🎮'],為人作嫁:['🧒','🧑','🖼️','📜'],歷歷在目:['👧','👦','🖼️','📖'],隱惡揚善:['🧒','👧','🍵','📚'],心血來潮:['🧒','👩','🍚','💌'],金蟬脫殼:['👨','👧','📦','🧥'],疲於奔命:orig[0].includes('媽媽')?['👩','👶','🍲','🛍️']:['👦','👩','📚','⚽','🎹'],巧奪天工:['👴','👧','🪵','🕊️']
+      }[n]
+      const [p,q,i,j,z]=cfg,a={p:O(p,16),q:O(q,84),desk:O('table',50,76,48),i:O(i,43,54,12),j:O(j,57,54,12,true)}
+      const acts=[[nod('p')],[bow('p')],[on('j'),nod('q')],[bow('q')]]
+      if(z){a.z=O(z,50,54,12,true);acts[1]=[off('i'),on('j')];acts[2]=[off('j'),on('z')]}
+      if(n==='陽奉陰違')acts[2]=[off('p'),on('j')]
+      if(n==='毛遂自薦')acts[2]=[hop('q'),mv('q',75,62)]
+      if(n==='金蟬脫殼'){acts[0]=[off('p')];acts[1]=[off('i')];acts[3]=[on('p'),bow('p')]}
+      if(n==='巧奪天工')acts[2]=[off('i'),on('j')]
+      if(n==='疲於奔命'){a.p[2]=50;a.p[3]=13}if(n==='疲於奔命')for(let t=0;t<4;t++)acts[t].push(mv('p',[30,64,44,19][t],50,900))
+      let lines=orig
+      if(n==='登峰造極')lines=['老師傅練了五十年的書法。','他一落筆，每一筆的輕重都拿捏得剛剛好。','連來請教的老師也佩服他的字。','他的書法技巧已經達到極高的水準，可以說是登峰造極。']
+      if(n==='洗耳恭聽')lines=['校長要和同學分享一本書。','同學安靜下來。','大家仔細聽校長說故事。','專心又恭敬地聽人說話，就叫洗耳恭聽。']
+      const R=scene(has('如雷貫耳 洗耳恭聽 毛遂自薦 為人作嫁 隱惡揚善')?'school':'room',a,acts,lines)
+      for(const k of ['i','j','z'])if(a[k]){R.feet[k]={};a[k][2]=60}
+      return R
+    }
+    if(n==='隔靴搔癢')return scene('home',{kid:O('👦',48,55,19),boot:O('🥾',53,82,13)},[[nod('boot')],[bow('kid')],[['shake','boot']],[nod('kid')]])
+    if(n==='雞犬不寧')return scene('park',{house:O('🏠',25,44,33),chicken:O('🐔',35,72),dog:O('🐕',65,72),kid:O('🧒',82)},[[nod('kid')],[['shake','house']],[hop('chicken'),hop('dog')],[bow('kid')]])
+    if(n==='不修邊幅')return scene('room',{bed:O('🛏️',18,65,24),door:O('🚪',83,60,24),p:O('🧑',40)},[[nod('p')],[['shake','p']],[mv('p',67,62)],[off('p')]])
+    if(n==='趁火打劫'){A.bg='park';A.back=road}
+    if(n==='怨聲載道'||n==='風雨無阻')A.back=road
+    if(has('旗開得勝 力爭上游 另眼相看 汗馬功勞 汗流浹背 百折不撓 伯仲之間 一團和氣 橫行霸道 打退堂鼓')){A.bg='park';A.back=field}
+    if(n==='飲水思源')A.bg='farm'
+    if(n==='每況愈下')A.bg='park'
+    if(n==='比比皆是'||n==='亭亭玉立')for(const [k,d] of Object.entries(A.a))if(KIND[d[0]]){A.front.add(k);d[1]=12;d[2]=58}
+    
+    if(n==='漸入佳境'){for(const d of Object.values(A.a))if(d[0]==='🎹'){d[1]=43;d[3]=22;d[2]=70}}
+    if(n==='異口同聲')A.s[2][1].push(...Object.keys(A.a).filter(k=>A.a[k][0]!=='🧑‍🏫'&&KIND[A.a[k][0]]).map(hop))
+    if(n==='一廂情願'&&A.a.no)A.a.no=['🙅',74,62,12,'h','as:friend']
+    if(n==='天翻地覆')A.s[1][1]=[mv('pal',66,57),mv('item',48,79),['spin','item']]
+    if(n==='一觸即發'){A.a.kid=O('👦',22);A.s[2][1].push(hop('kid'))}
+    if(n==='德高望重')A.bg='school'
+    if(n==='魚目混珠'){A.a.seller=O('👨',16);A.a.buyer=O('👧',84)}
+    if(n==='同流合汙')A.bg='school'
+    if(n==='顛沛流離'){A.a.child=O('👧',32,68,9);A.a.parent=O('👩',20);A.s[2][1].push(mv('parent',52,62),mv('child',66,68))}
+    if(n==='感激涕零')for(const d of Object.values(A.a))if(d[0]==='👜')d[2]=68
+    if(n==='有福同享'||n==='一視同仁'||n==='借花獻佛'||n==='心滿意足'||n==='捨己為人'||n==='以偏概全'||n==='屈指可數'){
+      for(const [k,d] of Object.entries(A.a))if(['fruit','bruise'].includes(d[0])){d[2]=60;A.feet[k]={};for(const [,acts] of A.s)for(const t of acts)if(t[1]===k&&t[0]==='mv')t[2][1]=60}
+    }
+    if(n==='震耳欲聾')return scene('school',{player:O('👦',25),drum:O('🥁',38,74,20),a:O('👧',63),b:O('👦',83),c:['🙉',63,62,14,'h','as:a'],d:['🙉',83,62,14,'h','as:b']},[[bow('player')],[['shake','drum'],nod('player')],[off('a'),off('b'),on('c'),on('d')],[['shake','drum']]],['學校表演開始了，小安敲起大鼓。','咚！咚！鼓聲在禮堂裡迴響。','坐在前排的同學趕快摀住耳朵。','鼓聲大得讓人耳朵受不了，真是震耳欲聾。'],theatre)
+    if(n==='循規蹈矩')return scene('school',{a:O('👧',13),b:O('👦',29),c:O('🧒',45)},[[nod('c')],[mv('a',21,62),mv('b',37,62),mv('c',53,62)],[mv('a',54,62,1650),mv('b',70,62,1650),mv('c',86,62,1650)],[nod('b')]],['下課了，同學們在教室裡排好隊。','大家跟著前面的同學走。','沒有人搶著往前擠，也沒有人插隊。','大家都照規定做，這就叫循規蹈矩。'])
+    if(n==='賓至如歸'){
+      delete A.a.home;A.a.visitor=O('👨',92,62,13);A.a.guest[1]=80;A.s[0][1]=[mv('guest',62,76),mv('visitor',74,62)];A.s[3][1]=[bow('visitor')]
+      A.s[1][0]='主人熱情地端茶招待客人。'
+    }
+    if(n==='伯仲之間')return scene('park',{a:O('👧',14,51,12),b:O('👦',14,78,11),flag:O('🏁',81,42,11)},[[mv('a',30,51),mv('b',31,78)],[mv('a',60,51),mv('b',56,78)],[mv('a',89,51),mv('b',89,78)],[nod('b'),nod('a')]],orig,field)
+    if(n==='夜以繼日'){
+      A.back=road;delete A.a.ham;delete A.a.road;A.a.worker=O('👨',44,63,13);A.a.crane[2]=54;A.s[1][1].push(bow('worker'));A.s[2][1].push(bow('worker'))
+    }
+    if(n==='賓至如歸'||n==='搖尾乞憐')delete A.a.sign
+    if(n==='兢兢業業'){A.a.librarian=O('👩',55,58,14);A.s[1][1].push(bow('librarian'));A.s[2][1].push(nod('librarian'))}
+    if(n==='潛移默化'&&A.a.broom)A.a.mom=O('👩',13,59,13)
+    if(n==='投其所好'){delete A.a.dino;A.a.giver=O('👧',13);A.a.receiver=O('👦',34);A.s[2][1].push(hop('receiver'))}
+    if(n==='心煩意亂')delete A.a.crane
+    if(n==='同流合汙'){delete A.a.wall;A.a.paint[2]=67;A.a.paint[3]=6}
+    if(n==='一廂情願')A.s[2][1].push(off('friend'))
+    if(n==='當務之急'){
+      A.a.tap[2]=54;A.a.w1[2]=69;A.s[3][1]=[mv('kid',30,62),off('w1')]
+      A.back='<svg class="ia-set" viewBox="0 0 640 360"><ellipse cx="219" cy="290" rx="157" ry="22" fill="#65c3de" opacity=".7"/><path d="M110 271V189H132" stroke="#628198" stroke-width="14" fill="none"/></svg>'
+    }
+    if(n==='墨守成規'){A.a.tap[1]=80;A.a.tap[2]=49}
+    if(n==='亭亭玉立'){delete A.a.sun;
+      delete A.a.pond;delete A.a.kid;delete A.a.lotus;delete A.feet.lotus
+      A.a.lily=O('lily',50,58,31);A.s[1][1]=[nod('lily')];A.s[2][1]=[glow('lily')];A.front.add('lily')
+    }
+    if(n==='責無旁貸'||n==='息息相關'){
+      if(n==='息息相關')A.a.girl=O('👧',25)
+      A.a.can[0]='jug';A.a.can[1]=n==='責無旁貸'?40:35;A.a.can[2]=64;A.a.drop[1]=A.a.can[1]+7;A.a.drop[2]=64
+      if(n==='責無旁貸'){A.a.plant[2]=69;A.a.can[3]=14;A.a.kid[1]=30;A.s[2][1]=[on('can'),on('drop'),mv('drop',62,70,900)]}
+      else A.s[0][1]=[on('drop'),mv('drop',50,70,800)]
+    }
+    if(n==='發人深省'){A.a.kid=A.a.kid.slice(0,4);A.a.kid[1]=49;A.a.think[1]=49;A.a.tv[2]=31;A.a.earth[2]=31}
+    if(n==='腰纏萬貫'){for(let j=1;j<=3;j++){const coin=A.a['c'+j];coin[1]=56+j*9;coin[2]=79}}
+    if(n==='寅吃卯糧'){A.a.mother=O('👩',64);A.a.wallet[1]=41;A.a.wallet[2]=67;A.a.toy[2]=76}
+    
+    if(n==='死心塌地'){A.a.item[1]=29;A.s[1][1]=[nod('item'),mv('pal',63,57)];A.bg='school'}
+    if(n==='漸入佳境'){A.a.kid[1]=43}
+    if(n==='水乳交融')A.a.m[1]=58
+    if(n==='守口如瓶'){delete A.a.jar;delete A.feet.jar;A.a.friend=O('👦',12)}
+    if(n==='魚目混珠')for(const d of Object.values(A.a))if(d[0]==='👁️')d[0]='⚪'
+    if(n==='顛沛流離'){for(const [k,d] of Object.entries(A.a))if(d[0]==='👨‍👩‍👧')delete A.a[k]}
+    const signs=new Set('✨ 💢 💦 👍 👎 ❌ ✅ ❓ ❗ 💡 🎶 🎵 ⭐ 💬 💖 💕 💗 💞 💛 ❤️ 🗯️ 🎉 🙌 🛑 👂 ✋ ☝️ ⚠️ 🔇 🚫 💭 👀 👏 👥 🔉 🔊 💥 💯 💪 🤝 🔁 🔍 ↩️ ➡️ ⚖️ 🌟 ⭕ ↕️ 👌 ✊ 💤 🌀 💔 1️⃣ 2️⃣ 3️⃣ ➖ 🥇 🏅 📈 📉 📊 🛡️ 🗣️ 💨 🩹 🥁 🔢 🔤 💫 📣 📢 ✂️ 📜 🔒 🪶 🪄 🗡️ 🔪 🖐️ 🕸️ 🏋️ 🌡️ 🚨 🎬 ⏱️ ⏳ 🏮 🧨 👑 🥵'.split(' '))
+    for(const [k,d] of Object.entries(A.a)){
+      const icon=d[0]
+      if((signs.has(icon)&&!d.some(v=>String(v).startsWith('as:')))||(FACE[icon]&&d[2]<49&&!d.some(v=>String(v).startsWith('as:')))){
+        delete A.a[k];delete A.feet[k];continue
+      }
+      if(icon==='🏆'&&n!=='無與倫比'){delete A.a[k];delete A.feet[k];if(!has('後生可畏'))A.decor='';continue}
+      if(icon==='🔔'&&n!=='掩耳盜鈴'){delete A.a[k];continue}
+      if(icon==='🖼️'&&d[2]<41)d[2]=27
+      if(icon==='🌳'&&n!=='大器晚成'&&n!=='碩果僅存'){d[2]=78;A.feet[k]={}}
+      if(icon==='🧑‍🤝‍🧑'||icon==='👨‍👩‍👧')d[0]='👨'
+      if((KIND[icon]||FACE[icon])&&d[2]<48&&!d.some(v=>String(v).startsWith('as:'))&&d[3]<12)delete A.a[k]
+    }
+    for(const k of Object.keys(A.feet))if(!A.a[k])delete A.feet[k]
+    for(const d of Object.values(A.a))if(['☀️','🌙'].includes(d[0])&&['park','farm'].includes(A.bg)){d[1]=54;d[2]=14;d[3]=10}
+    const visible=new Set(Object.keys(A.a).filter(k=>!A.a[k].includes('h')))
+    A.s.forEach(([line,acts],i)=>{
+      const valid=acts.filter(t=>A.a[t[1]])
+      for(const t of valid){if(t[0]==='in')visible.add(t[1]);if(t[0]==='out')visible.delete(t[1])}
+      if(!valid.length){
+        const who=[...visible].filter(k=>KIND[A.a[k][0]]||FACE[A.a[k][0]])
+        if(who.length)valid.push(nod(who[i%who.length]))
+        else if(visible.size)valid.push(glow([...visible][i%visible.size]))
+      }
+      A.s[i][1]=valid
+    })
+    return A
+  }
   function build(x) {
     x=H3A.ui.idiomEntry?H3A.ui.idiomEntry(x):x;
-    var A = arrange(x);
+    var A = review(x,arrange(x));
     var stage = h('div', { class: 'ia-stage ia-' + (A.bg || 'room'), role: 'img', 'aria-label': x.idiom + '的動畫' });
-    stage.innerHTML = landscape(A.bg)+A.decor;
+    stage.innerHTML = landscape(A.bg)+(A.back||"")+A.decor;
     var cap = h('div', { class: 'ia-cap', 'aria-live': 'polite' });
     var end = h('div', { class: 'ia-end', hidden: true }, h('strong', {}, x.idiom), h('span', {}, x.meaning));
     var actors = {};
@@ -879,7 +1132,7 @@
           o.x = arg[0]; o.y = arg[1];
           return anim(el, [from, to], arg[2] || 1200, true).then(function () { if (run !== token) return; el.classList.remove('stepping'); el.style.left = to.left; el.style.top = to.top; });
         case 'shine': return anim(el,[{filter:'brightness(1)'},{filter:'brightness(1.24) saturate(1.3)'},{filter:'brightness(1)'}],1100);
-        case 'jump': return anim(el, [{ transform: b }, { transform: b + ' translateY(-30%)' }, { transform: b }, { transform: b + ' translateY(-30%)' }, { transform: b }], 900);
+        case 'shoot': {const frames=[{left:o.x+'%',top:o.y+'%'},{left:'56%',top:'16%'},{left:arg[0]+'%',top:arg[1]+'%'}];o.x=arg[0];o.y=arg[1];return anim(el,frames,arg[2],true).then(()=>{if(run===token){el.style.left=arg[0]+'%';el.style.top=arg[1]+'%'}})}case 'rein': return anim(el,[{transform:b},{transform:b+' rotate(-4deg) translateY(-1%)'},{transform:b}],700);case 'tryWing': return anim(el,[{transform:b},{transform:b+' translateY(-10%)'},{transform:b}],800);case 'jump': return anim(el, [{ transform: b }, { transform: b + ' translateY(-30%)' }, { transform: b }, { transform: b + ' translateY(-30%)' }, { transform: b }], 900);
         case 'shake': return anim(el, [{ transform: b }, { transform: b + ' translateX(-8%)' }, { transform: b + ' translateX(8%)' }, { transform: b + ' translateX(-8%)' }, { transform: b }], 600);
         case 'wig': return anim(el, [{ transform: b }, { transform: b + ' rotate(-6deg)' }, { transform: b + ' rotate(6deg)' }, { transform: b + ' rotate(-6deg)' }, { transform: b }], 900);
         case 'bob': return anim(el, [{ transform: b }, { transform: b + ' translateY(-6%)' }, { transform: b }, { transform: b + ' translateY(-6%)' }, { transform: b }], 1400);
