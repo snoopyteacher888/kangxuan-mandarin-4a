@@ -9,6 +9,17 @@
   function Recognition() { return root.SpeechRecognition || root.webkitSpeechRecognition || null; }
   /* 只有「不准用麥克風、不支援」才改成請大人聽；其他（麥克風還在忙、網路）都可以再按一次重念 */
   var NO_MIC = ['not-allowed', 'service-not-allowed', 'language-not-supported'];
+  /* iPhone／iPad：只有 Safari 能錄音辨識；要打開「聽寫」、允許麥克風（老師回報 iPhone 不能錄音） */
+  var nav = root.navigator || {}, UA = nav.userAgent || '';
+  var IOS = /iP(hone|ad|od)/.test(UA) || (nav.platform === 'MacIntel' && nav.maxTouchPoints > 1);
+  var IOS_OTHER = IOS && /CriOS|FxiOS|EdgiOS|Line\/|FBAN|FBAV|Instagram|MicroMessenger/i.test(UA);
+  function whyNoMic(err) {
+    if (!Recognition()) return IOS ? (IOS_OTHER ? '這個 App 裡不能錄音。請按右上角「⋯」或分享，選「用 Safari 開啟」，在 Safari 就能念給網站聽。' : '這台 iPhone／iPad 不能錄音辨識，請更新 iOS 或用 Safari 開啟。') : '這個瀏覽器不能聽你念，請改用 Chrome 或 Safari。';
+    if (IOS && err === 'service-not-allowed') return 'iPhone／iPad 要先打開「聽寫」：設定 → 一般 → 鍵盤 → 打開「啟用聽寫」，再重新整理這一頁。';
+    if (IOS && err === 'not-allowed') return '麥克風被拒絕了：設定 → Safari → 麥克風 → 選「允許」（或「詢問」），再重新整理這一頁。';
+    if (err === 'not-allowed') return '麥克風被拒絕了：請按網址列旁邊的鎖頭，把麥克風改成「允許」，再重新整理這一頁。';
+    return '這台裝置不能聽你念（麥克風沒有開或不支援）。';
+  }
 
   /* 讀音表點進來才下載 */
   var tableP = null;
@@ -86,6 +97,7 @@
     main.appendChild(bar);
     var note = h('p', { class: 'notice ra-note', hidden: true });
     main.appendChild(note);
+    if (!Recognition() && ctx.place !== 'school') { note.hidden = false; note.textContent = whyNoMic() + '現在可以先請大人聽你念，念對了按「念對了」。'; }
 
     function say(text, s) { return H3A.tts.speak(text, s); }
     function playUnit(u, card) {
@@ -169,7 +181,7 @@
         card.classList.toggle('listening', on);
       }
       function listen() {
-        var Rec = Recognition(), acc = '', cur = '', rec = null, stopped = false, cancelled = false, fails = 0;
+        var Rec = Recognition(), acc = '', cur = '', rec = null, stopped = false, cancelled = false, fails = 0, first = true, gotAny = false;
         clearPaint(); card.classList.remove('retry');
         status.textContent = '請大聲念這一段，念完按「念完了」。';
         setMic(true);
@@ -188,14 +200,16 @@
               var t = e.results[i][0] && e.results[i][0].transcript || '';
               if (e.results[i].isFinal) fin += t; else tmp += t;
             }
-            cur = fin + tmp; fails = 0;
+            cur = fin + tmp; fails = 0; gotAny = true;
             paint(R.check(exp, heard()), true);
           };
           rec.onerror = function (e) {
-            if (NO_MIC.indexOf(e.error) >= 0) { cancelled = true; stopped = true; noMic(); }
+            if (NO_MIC.indexOf(e.error) < 0) return;
+            /* 只有學生按下 🎤 那一次就被拒絕，才算這台不能錄音；自動接著聽被擋（iPhone 會這樣）就直接結束、判斷念到的部分 */
+            if (first && !gotAny) { cancelled = true; stopped = true; noMic(e.error); } else stopped = true;
           };
           rec.onend = function () {
-            acc += cur; cur = ''; rec = null;
+            acc += cur; cur = ''; rec = null; first = false;
             /* 辨識服務停頓太久會自己結束：還沒按「念完了」就接著聽（等一下再開，麥克風才放得開） */
             if (!stopped && fails++ < 4) { setTimeout(function () { if (stopped) { end(); return; } try { start(); } catch (e) { end(); } }, 250); return; }
             end();
@@ -249,11 +263,11 @@
           if (next && !was) setTimeout(function () { next.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 1600);
         }
       }
-      function noMic() {
+      function noMic(err) {
         canHear = false;
         main.querySelectorAll('.ra-mic').forEach(function (b) { b.hidden = true; });
         main.querySelectorAll('.ra-adult').forEach(function (b) { b.hidden = false; });
-        note.hidden = false; note.textContent = '這台裝置不能聽你念（麥克風沒有開或不支援），請大人聽你念，念對了按「念對了」。';
+        note.hidden = false; note.textContent = whyNoMic(err) + '現在可以先請大人聽你念，念對了按「念對了」。'; setTimeout(function () { status.textContent = whyNoMic(err); }, 0);
       }
       return card;
     }
