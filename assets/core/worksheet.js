@@ -140,7 +140,8 @@
         var rest = full.replace(ans, ''), bare = !rest || (full.indexOf(ans) === 0 && rest.charAt(0) === '的' && rest.length <= 3);
         var hint = ''; /* 學習單不放提示（老師要求） */
         /* 括號要留很多空間給學生寫（老師要求） */
-        return { q: full.slice(0, at) + '（　　　　　　　）' + full.slice(at + ans.length) + (hint ? '　（' + hint.replace(/[。！]$/, '') + '）' : ''), a: full, ans: ans,
+        var sp = new Array(Math.min(13, Math.max(3, Math.round(ans.length * 1.5) + 1)) + 1).join('　'); /* 括號長度跟著答案字數：兩個字短、四個字長（老師要求） */
+        return { q: full.slice(0, at) + '（' + sp + '）' + full.slice(at + ans.length) + (hint ? '　（' + hint.replace(/[。！]$/, '') + '）' : ''), a: full, ans: ans,
           img: img(x.img), pool: x.options };
       });
       var answers = picks.map(function (x) { return x.ans; });

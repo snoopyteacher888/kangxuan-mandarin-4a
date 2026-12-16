@@ -1500,8 +1500,8 @@ html.zhuyin .wz::before { content: attr(data-r); position: absolute; left: 0; to
 html.zhuyin .reading, html.zhuyin .reading *, html.zhuyin .ra-text, html.zhuyin .ra-text *,
 html.zhuyin .hint-para, html.zhuyin .hint-para * { font-family: var(--font) !important; }
 html.zhuyin .zy-only { display: inline-block; font-size: 2em; line-height: 1; vertical-align: -.35em; margin-inline-start: -1em; margin-inline-end: -.08em; clip-path: inset(-10% -6% -10% 66.6%); }
-.ws-pin { min-width: max(8em, calc(var(--pl, 0) * 1.4em + 1em)); }
-.ws-vert .ws-vpage .ws-pin { inline-size: max(7em, calc(var(--pl, 0) * 1.4em + 1em)); }
+.ws-pin { min-width: max(3em, calc(var(--pl, 0) * 1.4em + 1em)); }
+.ws-vert .ws-vpage .ws-pin { inline-size: max(3em, calc(var(--pl, 0) * 1.4em + 1em)); }
 /* 國字注音的注音欄不要用直排標點字型（聲調會變全形、跑出格子） */
 .ws-paper.ws-vert .ws-zcol, .ws-paper.ws-vert .ws-zcol * { font-family: var(--font) !important; }
 .ws-vert .ws-zcol { width: 1.85em; }
