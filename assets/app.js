@@ -19,9 +19,33 @@
   };
 
   /* 注音：整個網站用注音字型，並把新出現的文字自動標上正確的破音字讀音 */
+  /* 很短的字（例如生字被單獨框起來的「為」）看前後文決定讀音：「因｛為｝」要念 ㄨㄟˋ（老師回報因為的為注音錯） */
+  var INLINE = /^(SPAN|B|STRONG|EM|I|U|MARK|A|LABEL|SMALL|SUP|SUB|RUBY|RB|FONT|BUTTON)$/;
+  function markInContext(node, t) {
+    var Z = H3A.zhuyin;
+    if (/[\uDB40]/.test(t) || !/[\u4E00-\u9FFF]/.test(t)) return Z.mark(t);
+    var top = node.parentNode;
+    while (top && top.parentNode && INLINE.test(top.nodeName) && !(top.hasAttribute && top.hasAttribute('data-zy'))) top = top.parentNode;
+    if (!top || !document.createTreeWalker) return Z.mark(t);
+    var tw = document.createTreeWalker(top, 4, null, false), before = '', after = '', seen = false, n;
+    while ((n = tw.nextNode())) {
+      if (n === node) { seen = true; continue; }
+      if (!seen) before += n.nodeValue; else { after += n.nodeValue; if (Z.strip(after).length >= 4) break; }
+    }
+    var L = Z.strip(before).slice(-4), R = Z.strip(after).slice(0, 4);
+    if (!L && !R) return Z.mark(t);
+    var m = Z.mark(L + t + R), out = '', k = 0;
+    for (var i = 0; i < m.length; i++) {
+      var c = m.charAt(i), isVs = c === '\uDB40';
+      if (isVs) { if (k > L.length && k <= L.length + t.length) out += c + m.charAt(i + 1); i++; continue; }
+      if (k >= L.length && k < L.length + t.length) out += c;
+      k++;
+    }
+    return out;
+  }
   function walk(node) {
     if (node.nodeType === 3) {
-      var t = node.nodeValue, m = H3A.zhuyin.mark(t);
+      var t = node.nodeValue, m = t.length <= 4 ? markInContext(node, t) : H3A.zhuyin.mark(t);
       if (m !== t) node.nodeValue = m;
       return;
     }
