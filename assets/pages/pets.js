@@ -196,7 +196,7 @@
       st === 'child' ? '再長 ' + left + ' 點變成少年' : st === 'teen' ? '再長 ' + left + ' 點就成熟了' : '成熟了！';
     var bar = h('div', { class: 'pet-bar', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(P.GROWN), 'aria-valuenow': String(fed) },
       h('span', { style: 'width:' + (fed * 100 / P.GROWN) + '%' }));
-    var btn = st === 'adult' ? h('span', { class: 'pet-done' }, '⭐ 成熟了') :
+    var btn = st === 'adult' ? h('span', { class: 'pet-done' }, pic.querySelector('canvas') ? '點成龍噴火' : '⭐ 成熟了') :
       h('button', { type: 'button', class: 'btn-primary pet-feed', disabled: P.canFeed(s, slot, kind) ? null : 'disabled', onclick: function (ev) {
         if (busy) return; busy = true;
         var sec = ev.currentTarget.closest('.pet-lesson'), from = sec && sec.querySelector('.food-chip.on .food');
@@ -302,7 +302,7 @@
     var name = st === 'egg' ? (sp ? '閃閃發光的蛋' : '恐龍蛋') : (sp ? '星耀' : '') + d.name + (st === 'adult' ? '' : '（' + STAGE_NAME[st] + '）');
     return h('div', { class: 'pet-card view' }, pic, h('div', { class: 'pet-name' }, name),
       h('div', { class: 'pet-bar' }, h('span', { style: 'width:' + (fed * 100 / P.GROWN) + '%' })),
-      h('div', { class: 'pet-hint' }, st === 'adult' ? '⭐ 成熟了' : fed + ' / ' + P.GROWN));
+      h('div', { class: 'pet-hint' }, st === 'adult' ? pic.querySelector('canvas') ? '點成龍噴火' : '⭐ 成熟了' : fed + ' / ' + P.GROWN));
   }
   function friendView(who, all, lessons, onClose) {
     var me = H3A.session.studentInfo(who) || { emoji: '🙂', name: who };

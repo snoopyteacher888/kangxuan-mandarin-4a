@@ -12,7 +12,11 @@ function info(id,slot,term=season){
  const hue=([135,197,269,38,340,173,14,225,78,309,45,160][f]+v*53)%360
  return {index,f,v,hue,name:forms[v]+families[f],file:'d'+index,palKey:'d'+index,species:f}
 }
-function palette(d,sp){
+function palette(d,sp,fed=0){
+ if(fed>=40){
+ const h=(d.hue+(sp?152:0)+(d.f%2?14:346))%360
+ return [`hsl(${h},76%,${sp?33:39}%)`,`hsl(${(h+26)%360},72%,19%)`,sp?'#ffda52':`hsl(${(h+125)%360},95%,62%)`]
+ }
  const h=(d.hue+(sp?152:0))%360
  return [`hsl(${h},62%,${sp?45:56}%)`,`hsl(${(h+19)%360},68%,29%)`,sp?'#ffce49':`hsl(${(h+133)%360},81%,69%)`]
 }
@@ -54,7 +58,8 @@ function frame(ms){
  previous=ms
  let live=false
  for(const a of visible){
- if(!a.dirty&&(a.static||matchMedia('(prefers-reduced-motion: reduce)').matches))continue
+ if(a.until&&ms>=a.until){a.until=0;a.dirty=true}
+ if(!a.until&&!a.dirty&&(a.static||matchMedia('(prefers-reduced-motion: reduce)').matches))continue
  if(!a.model)a.model=make(a)
  a.model.draw(ms)
  a.dirty=false
@@ -68,6 +73,9 @@ function mount(box,d,fed,sp=false){
  canvas.className='pet-svg'
  canvas.width=360;canvas.height=300
  canvas.style.cssText='display:block;width:100%;height:100%;object-fit:contain'
+ const adult=fed>=40
+ if(adult&&box.classList.contains('pet-pic'))box.style.maxWidth='232px'
+ if(box.classList.contains('sz-teen'))canvas.style.width=canvas.style.height='89%'
  const tiny=box.classList.contains('home-dino')
  if(renderer===undefined)try{
  renderer=new THREE.WebGLRenderer({alpha:true,antialias:true})
@@ -83,27 +91,61 @@ function mount(box,d,fed,sp=false){
  canvas.tabIndex=0;canvas.title=d.name+'　拖曳旋轉，連按兩下回正'
  canvas.setAttribute('aria-label',d.name+'，左右鍵旋轉')
  canvas.style.touchAction='none';canvas.style.cursor='grab'
- let last
- canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);last=[e.clientX,e.clientY]}
+ let last,origin
+ function breathe(){
+ if(!adult||performance.now()<a.until)return
+ a.until=performance.now()+1550
+ a.dirty=true;start()
+ }
+ if(adult){
+ canvas.title+='，點一下噴火'
+ canvas.setAttribute('aria-label',d.name+'，左右鍵旋轉，按空白鍵或 Enter 噴火')
+ canvas.onpointerup=e=>{
+ if(origin&&last&&Math.hypot(e.clientX-origin[0],e.clientY-origin[1])<6)breathe()
+ }
+ }
+  canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);origin=last=[e.clientX,e.clientY]}
  canvas.onpointermove=e=>{if(last){
+ if(origin&&Math.hypot(e.clientX-origin[0],e.clientY-origin[1])>=6)origin=null
  a.yaw+=(e.clientX-last[0])*Math.PI*2/canvas.getBoundingClientRect().width
  a.pitch=Math.max(-.24,Math.min(.45,a.pitch+(e.clientY-last[1])*.007))
  last=[e.clientX,e.clientY];a.dirty=true;start()
  }}
  canvas.onlostpointercapture=()=>last=null
- canvas.onkeydown=e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){a.yaw+=e.key==='ArrowLeft'?-.25:.25;a.dirty=true;start()}}
+ canvas.onkeydown=e=>{
+ if(adult&&(e.key===' '||e.key==='Enter')){e.preventDefault();if(!e.repeat)breathe()}
+ if(e.key==='ArrowLeft'||e.key==='ArrowRight'){a.yaw+=e.key==='ArrowLeft'?-.25:.25;a.dirty=true;start()}}
  canvas.ondblclick=()=>{a.yaw=.62;a.pitch=0;a.dirty=true;start()}
  }
  entries.set(canvas,a);observer.observe(canvas)
 }
 function flat(d,sp,fed){
- const [b,c,w]=palette(d,sp)
+ const [b,c,w]=palette(d,sp,fed)
  return `<svg class="pet-svg" viewBox="0 0 120 100"><g fill="${b}" stroke="#24352c" stroke-width="2"><path d="M62 47Q97 66 112 32Q111 82 72 77L73 91H59V78H46V91H33L38 52Z"/><circle cx="39" cy="37" r="26"/><ellipse cx="22" cy="46" rx="17" ry="11"/><circle cx="37" cy="31" r="8" fill="white"/><circle cx="35" cy="31" r="5" fill="${c}"/><path d="M35 14L45 ${sp?0:7} 55 16" fill="${w}"/></g><text x="58" y="69" font-size="20" fill="${c}">${motifs[d.f]}</text></svg>`
 }
 root.DinoBook={info,egg,mount,season,flat}
+function flame(ctx,x,y,dir,len,time,sp){
+ ctx.save()
+ ctx.translate(x,y);ctx.scale(-dir*len/110,len/110)
+ ctx.rotate(-.18)
+ const colors=sp?['#673cff','#20dfff','#f4ffff']:['#f64417','#ffb20b','#fff8a0']
+ ctx.shadowColor=colors[1];ctx.shadowBlur=10
+ colors.forEach((color,i)=>{
+ const w=6*Math.sin(time+i)
+ ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(0,0)
+ ctx.bezierCurveTo(30,-5,39,-36,85,-27+w)
+ ctx.quadraticCurveTo(72,-19,68,-11)
+ ctx.quadraticCurveTo(87,-14,106,w)
+ ctx.quadraticCurveTo(86,3,73,12)
+ ctx.lineTo(86,20-w)
+ ctx.bezierCurveTo(44,29,33,5,0,0);ctx.fill()
+ ctx.scale(.8,.65)
+ })
+ ctx.restore()
+}
 function make(a){
 const {d,sp,canvas,fed}=a,{f,v}=d
-const [green,forest,accent]=palette(d,sp)
+const [green,forest,accent]=palette(d,sp,fed)
 const T=THREE,scene=new T.Scene(),cam=new T.OrthographicCamera(-3.84,3.84,3.2,-3.2,.1,60)
 cam.position.set(0,4,16);cam.lookAt(0,1.93,0)
 scene.add(new T.HemisphereLight(0xfffbee,0xc6deff,1.7))
@@ -125,7 +167,7 @@ ball(body,cream,-.44,1.46,0,.71,.86,.68,0)
 ball(body,green,-.46,2.2,0,.73,.85,.67,0)
 ball(head,green,0,0,0,1.06,1.04,1.02,.044)
 const muzzle=group(head)
-ball(muzzle,green,-.73,-.54,0,.94,.35,.77,.041)
+const jaw=ball(muzzle,green,-.73,-.54,0,.94,.35,.77,.041)
 ball(muzzle,0x40182a,-.83,-.405,0,.86,.244,.743,.018)
 ball(muzzle,0xf57586,-1.2,-.532,0,.49,.104,.57,0)
 ball(muzzle,green,-.86,-.115,0,.94,.545,.8,.041)
@@ -255,7 +297,13 @@ const k=Math.min(1,Math.max(0,(fed-10)/30))
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
 function draw(ms){
  const {pitch,yaw}=a,t=reduced?0:ms*.001+d.index*.34
- pivot.rotation.y=yaw
+ // Turn the snout toward the viewer and leave room for the flame.
+ const u=a.until?1-(a.until-ms)/1550:0
+ const pose=reduced?0:Math.max(0,Math.min(1,u*5,(1-u)*5))
+ const side=Math.cos(yaw)<0?-1:1,target=side>0?.68:Math.PI-.68
+ pivot.rotation.y=yaw+pose*Math.atan2(Math.sin(target-yaw),Math.cos(target-yaw))
+ pivot.position.x=.74*pose*side
+ jaw.position.y=-.54-.24*pose
  cam.position.set(0,1.93+16*Math.sin(.13+pitch),16*Math.cos(.13+pitch));cam.lookAt(0,1.93,0)
  body.position.x=-.17*k
  head.position.set(-.78-.39*k,3.06-.24*k+.052*Math.sin(t*2),0)
@@ -272,12 +320,21 @@ function draw(ms){
  muzzle.scale.x*=[1,.72,.7,.73,1.24,.75,1.19,.81,.92,.68,.79,.89][f]
  muzzle.scale.y=f===4?.57:1
  fins.forEach((m,i)=>m.rotation.x=(i?-1:1)*(.4+.25*Math.sin(t*3)))
- pivot.scale.setScalar((long?.86:1)*(sp?.91:1)*(fed<20?.79:fed<30?.84:fed<40?.92:1))
+ pivot.scale.setScalar((long?.86:1)*(sp?.91:1)*(fed<20?.79:fed<30?.84:fed<40?.92:1)*(1-.11*pose))
  pivot.position.y=1.35*(1-pivot.scale.x);cam.position.y+=.25;cam.lookAt(0,2.18,0)
  renderer.render(scene,cam)
  ctx.clearRect(0,0,360,300)
- ctx.fillStyle='#24302522';ctx.beginPath();ctx.ellipse(180,253,88,8,0,0,7);ctx.fill()
+ ctx.fillStyle='#24302522';ctx.beginPath();ctx.ellipse(180+47*pivot.position.x,253-7*pose,88-12*pose,8,0,0,7);ctx.fill()
  ctx.drawImage(renderer.domElement,0,0)
+ if(u>.2&&u<.8){
+ const lip=new T.Vector3(f===11?-2.05:-1.62,-.49,0)
+ muzzle.localToWorld(lip).project(cam)
+ const x=180*(1+lip.x),y=150*(1-lip.y)
+ const dir=reduced?(Math.cos(yaw)>0?1:-1):side
+ const reach=Math.min(113,(dir>0?x:360-x)-6)
+ const size=reduced?.65:Math.min(1,(u-.2)*8,(.8-u)*8)
+ flame(ctx,x,y,dir,Math.max(0,reach)*size,reduced?0:u*38,sp)
+ }
  if(fed<20){
  ctx.save();ctx.translate(180,260);ctx.scale(1.55,1.55)
  ctx.beginPath();ctx.moveTo(-54,-38)
