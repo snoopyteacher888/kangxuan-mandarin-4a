@@ -86,3 +86,18 @@ test('speech row escapes formula-like text', () => {
   assert.equal(row[i('teacherNote')], "'@x");
   assert.equal(B.speechToRow(sp())[i('said')], '只要我練習就會進步');
 });
+
+test('pets: validate, upsert keeps newer, list by season', () => {
+  const ok = { student: 'bear', season: 1, ts: 10, data: '{"L01":{"fed":[1,0,0]}}' };
+  assert.equal(B.validatePets(ok, ['bear']), null);
+  assert.equal(B.validatePets(Object.assign({}, ok, { student: 'class' }), []), null);
+  assert.ok(B.validatePets(ok, ['cat']));
+  assert.ok(B.validatePets(Object.assign({}, ok, { data: '[1]' }), ['bear']));
+  assert.ok(B.validatePets(Object.assign({}, ok, { data: 'x'.repeat(60001) }), ['bear']));
+  assert.ok(B.validatePets(Object.assign({}, ok, { season: 3 }), ['bear']));
+  const rows = [['cat', 1, '{}', 5], ['bear', 1, '{}', 20]];
+  assert.deepEqual(B.upsertPets(rows, ok), { index: 1, stale: true });
+  assert.deepEqual(B.upsertPets(rows, Object.assign({}, ok, { ts: 30 })).index, 1);
+  assert.equal(B.upsertPets(rows, Object.assign({}, ok, { season: 2 })).index, -1);
+  assert.deepEqual(B.petsList([['bear', 1, '{}', 3], ['bear', 2, '{"a":1}', 4], ['', 1, '', 0]], 2), [{ student: 'bear', data: '{"a":1}', ts: 4 }]);
+});

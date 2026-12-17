@@ -1506,3 +1506,18 @@ html.zhuyin .zy-only { display: inline-block; font-size: 2em; line-height: 1; ve
 .ws-paper.ws-vert .ws-zcol, .ws-paper.ws-vert .ws-zcol * { font-family: var(--font) !important; }
 .ws-vert .ws-zcol { width: 1.85em; }
 .ws-vert .ws-zcol .ws-ztone { left: .9em; top: -.1em; font-size: .75em; width: 1em; text-align: left; }
+/* 全班模式：同學的恐龍（老師要求） */
+.friends { background: var(--surface, #fff); border: 2px solid var(--line, #e4dccb); border-radius: 18px; padding: 12px 16px; margin: 0 0 1.2em; text-align: center; }
+.friends h3 { margin: .2em 0; }
+.friend-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; margin-top: 8px; }
+.friend-card { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 6px; border-radius: 16px; border: 2px solid var(--line, #e4dccb); background: var(--bg, #faf7f0); cursor: pointer; font: inherit; }
+.friend-card:hover { border-color: var(--brand, #e07a2e); transform: translateY(-2px); }
+.friend-card .picker-emoji { font-size: 2.2em; line-height: 1.1; }
+.friend-name { font-weight: 700; }
+.friend-n { font-size: .85em; color: var(--ink-soft, #6b6760); }
+.friend-view { position: fixed; inset: 0; z-index: 60; overflow-y: auto; background: var(--bg, #faf7f0); padding: 12px 16px 40px; }
+.friend-head { position: sticky; top: -12px; z-index: 1; background: var(--bg, #faf7f0); text-align: center; padding: 8px 0; border-bottom: 2px solid var(--line, #e4dccb); margin-bottom: 1em; }
+.friend-head h2 { margin: .3em 0 .1em; }
+.friend-close { float: left; }
+.friend-body { max-width: 1100px; margin: 0 auto; }
+@media (max-width: 600px) { .friend-close { float: none; } }

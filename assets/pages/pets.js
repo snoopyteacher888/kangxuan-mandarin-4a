@@ -29,6 +29,7 @@
 
   /* 有 Gemini 畫的圖就用圖，沒有就用程式畫的 */
   function lessonThumbs(student, lessonId) {
+    pull(student, function () { if (H3A.router && (location.hash === '' || location.hash === '#/' || location.hash === '#')) H3A.router.render(); });
     var s = P.lessonState(load(student), lessonId), row = h('span', { class: 'home-dinos', 'aria-hidden': 'true' });
     for (var i = 0; i < P.PER_LESSON; i++) {
       var grown = P.stage(s.fed[i]) === 'adult', d = info(lessonId, i), box = h('span', { class: 'home-dino ' + (grown ? 'adult' : 'sil') + (s.special[i] && grown ? ' special' : '') });
@@ -39,7 +40,53 @@
   }
   function key(student) { return (book.season === 2 ? 'pets.term2.' : 'pets.') + (student || 'guest'); }
   function load(student) { return H3A.store.get(key(student), {}); }
-  function save(student, all) { H3A.store.set(key(student), all); }
+  function save(student, all) { H3A.store.set(key(student), all); H3A.store.set(key(student) + '.ts', Date.now()); push(student); }
+
+  /* ===== 恐龍存到後台（老師要求：全班模式看得到每個學生在家養的恐龍、全班一起養的恐龍每台電腦都一樣） ===== */
+  function online() { return !!(root.H3A_CONFIG && root.H3A_CONFIG.backendUrl && H3A.api); }
+  function season() { return book.season === 2 ? 2 : 1; }
+  function syncable(student) { return online() && student && student !== 'guest'; }
+  var pushTimer = {}, pulled = {};
+  function body(student) {
+    return { student: student, season: season(), ts: H3A.store.get(key(student) + '.ts', 0) || Date.now(), data: JSON.stringify(load(student)) };
+  }
+  function push(student, now) {
+    if (!syncable(student)) return;
+    clearTimeout(pushTimer[student]);
+    pushTimer[student] = setTimeout(function () {
+      pushTimer[student] = null;
+      H3A.api.call('petsSave', body(student)).then(function (res) { if (res && res.ok) H3A.store.set(key(student) + '.sent', body(student).ts); }, function () {});
+    }, now ? 0 : 1500);
+  }
+  /* 換頁或關掉前，還沒送出的趕快送 */
+  if (root.addEventListener) root.addEventListener('pagehide', function () {
+    Object.keys(pushTimer).forEach(function (st) {
+      if (!pushTimer[st]) return;
+      clearTimeout(pushTimer[st]); pushTimer[st] = null;
+      try { root.navigator.sendBeacon(root.H3A_CONFIG.backendUrl, JSON.stringify(Object.assign(body(st), { action: 'petsSave' }))); } catch (e) {}
+    });
+  });
+  /* 打開網站時（每個身分一次）：後台的比較新（在別台裝置玩過）就用後台的；這台的比較新、還沒送出就送 */
+  function pull(student, onChange) {
+    if (!syncable(student) || pulled[student]) return;
+    pulled[student] = true;
+    H3A.api.call('petsGet', { season: season(), student: student }).then(function (res) {
+      var r = res && res.pets && res.pets[0], localTs = H3A.store.get(key(student) + '.ts', 0);
+      if (r && r.ts > localTs) {
+        try { H3A.store.set(key(student), JSON.parse(r.data)); H3A.store.set(key(student) + '.ts', r.ts); H3A.store.set(key(student) + '.sent', r.ts); } catch (e) { return; }
+        if (onChange) onChange();
+      } else if (localTs && (!r || localTs > r.ts) && H3A.store.get(key(student) + '.sent', 0) !== localTs) push(student, true);
+    }, function () { pulled[student] = false; });
+  }
+  var everyone = null;
+  function fetchAll() {
+    if (!everyone) everyone = H3A.api.call('petsGet', { season: season() }).then(function (res) {
+      var map = {};
+      (res && res.pets || []).forEach(function (r) { try { map[r.student] = JSON.parse(r.data); } catch (e) {} });
+      return map;
+    }, function (e) { everyone = null; throw e; });
+    return everyone;
+  }
 
   /* 做完一關時呼叫（result.js）：回傳得到的食物 { leaf, berry, gold, meat, potion } */
   function reward(student, lessonId, activity, stars, rate) {
@@ -239,18 +286,77 @@
     return n ? wrap : null;
   }
 
+  /* ===== 全班模式：點同學的頭像，看他在家養的恐龍（只能看、不能餵） ===== */
+  function hatched(all) {
+    var n = 0;
+    Object.keys(all || {}).forEach(function (id) { P.lessonState(all, id).fed.forEach(function (f) { if (f >= P.HATCH) n++; }); });
+    return n;
+  }
+  function viewCard(all, lessonId, slot) {
+    var s = P.lessonState(all, lessonId), fed = s.fed[slot], d = info(lessonId, slot), st = P.stage(fed), sp = s.special[slot];
+    var pic = h('div', { class: 'pet-pic ' + st + sz(st) + (sp ? ' special' : '') });
+    book.mount(pic, d, fed, sp);
+    var name = st === 'egg' ? (sp ? '閃閃發光的蛋' : '恐龍蛋') : (sp ? '星耀' : '') + d.name + (st === 'adult' ? '' : '（' + STAGE_NAME[st] + '）');
+    return h('div', { class: 'pet-card view' }, pic, h('div', { class: 'pet-name' }, name),
+      h('div', { class: 'pet-bar' }, h('span', { style: 'width:' + (fed * 100 / P.GROWN) + '%' })),
+      h('div', { class: 'pet-hint' }, st === 'adult' ? '⭐ 成熟了' : fed + ' / ' + P.GROWN));
+  }
+  function friendView(who, all, lessons, onClose) {
+    var me = H3A.session.studentInfo(who) || { emoji: '🙂', name: who };
+    var close = h('button', { type: 'button', class: 'btn-primary friend-close', onclick: function () { ov.remove(); document.removeEventListener('keydown', esc); onClose(); } }, '← 回全班的恐龍');
+    var head = h('div', { class: 'friend-head' }, close,
+      h('h2', {}, me.emoji + ' ' + me.name + ' 養的恐龍'),
+      h('p', { class: 'pet-count' }, '🐣 孵出 ' + hatched(all) + ' 隻　🏅 養大 ' + P.grownCount(all) + ' 隻'));
+    var body = h('div', { class: 'friend-body' });
+    var any = false;
+    lessons.forEach(function (m) {
+      var s = P.lessonState(all, m.id);
+      if (s.fed.every(function (f) { return f === 0; })) return;
+      any = true;
+      var row = h('div', { class: 'pet-row' });
+      for (var i = 0; i < P.PER_LESSON; i++) row.appendChild(viewCard(all, m.id, i));
+      body.appendChild(h('section', { class: 'pet-lesson' }, h('h3', {}, '第 ' + lessonNo(m.id) + ' 課 ' + m.title), row));
+    });
+    if (!any) body.appendChild(h('p', { class: 'pet-tip' }, me.name + ' 還沒有開始養恐龍，回家做關卡就能拿到食物喔！'));
+    var ov = h('div', { class: 'friend-view', role: 'dialog', 'aria-modal': 'true', 'aria-label': me.name + ' 養的恐龍' }, head, body);
+    function esc(e) { if (e.key === 'Escape') close.click(); }
+    document.addEventListener('keydown', esc);
+    document.body.appendChild(ov);
+    close.focus();
+    H3A.tts.speak(me.name + '養的恐龍');
+  }
+  function friendsBar(lessons) {
+    var roster = H3A.session.roster();
+    var status = h('p', { class: 'pet-tip', role: 'status' }, online() ? '讀取同學的恐龍…' : '要連上後台才看得到同學的恐龍。');
+    var grid = h('div', { class: 'friend-grid' });
+    var box = h('section', { class: 'friends' }, h('h3', {}, H3A.ui.sayable(h('span', {}, '👀 看看同學在家養的恐龍'), '看看同學在家養的恐龍，點同學的頭像')), status, grid);
+    if (!online()) return box;
+    fetchAll().then(function (map) {
+      status.textContent = '點同學的頭像，看看他養的恐龍！';
+      roster.forEach(function (r) {
+        var all = map[r.id] || {};
+        grid.appendChild(h('button', { type: 'button', class: 'friend-card', 'data-student': r.id, onclick: function () { friendView(r.id, all, lessons, function () {}); } },
+          h('span', { class: 'picker-emoji' }, r.emoji), h('span', { class: 'friend-name' }, r.name),
+          h('span', { class: 'friend-n' }, '🐣 ' + hatched(all) + '　🏅 ' + P.grownCount(all))));
+      });
+    }, function () { status.textContent = '連不上後台，等一下再試試看。'; });
+    return box;
+  }
+
   function page(main, ctx) {
     var student = ctx.settings.mode === 'class' ? 'class' : (ctx.settings.student || 'guest');
+    pull(student, function () { H3A.router.render(); });
     var lessons = (root.H3A_LESSONS || []).filter(function (l) { return l.open; });
     var total = lessons.length * P.PER_LESSON, grown = P.grownCount(load(student));
     main.appendChild(h('div', { class: 'pet-top' },
       h('p', {}, '做完關卡可以拿到那一課的食物，答對越多拿越多：簡單的關卡給葉子（+1），難的關卡給莓果（+3），錯題複習、朗讀課文、訂正老師退回的句子給稀有的黃金果實（+5），一關全部第一次就答對給肉排（+2，每天都能拿），還有機會掉特殊精華，餵蛋會孵出星耀恐龍！重複練習也能再拿到食物喔。'),
       h('p', {}, '孵化後可左右拖曳恐龍，旋轉看全身。長到 10 點蛋會孵出來，之後每 10 點長大一次：寶寶 → 幼年 → 少年，長到 ' + P.GROWN + ' 點就是成熟的恐龍。'),
       h('p', { class: 'pet-count' }, '🏅 已經養大 ' + grown + ' / ' + total + ' 隻恐龍')));
+    if (ctx.settings.mode === 'class' && H3A.session.roster().length) main.appendChild(friendsBar(lessons));
     var focus = ctx.params && ctx.params.l;
     lessons.forEach(function (m) { main.appendChild(section(student, m, m.id === focus)); });
     if (focus) { var el = document.getElementById('pets-' + focus); if (el && el.scrollIntoView) setTimeout(function () { el.scrollIntoView({ block: 'start' }); }, 0); }
   }
   H3A.pages.pets = page;
-  H3A.petsUi = { reward: reward, redoReward: redoReward, readReward: readReward, roam: roam, art: art, info: info, foodIcon: foodIcon, foodKind: foodKind, foodRow: foodRow, lessonThumbs: lessonThumbs, gotLine: gotLine, load: load };
+  H3A.petsUi = { reward: reward, redoReward: redoReward, readReward: readReward, roam: roam, art: art, info: info, foodIcon: foodIcon, foodKind: foodKind, foodRow: foodRow, lessonThumbs: lessonThumbs, gotLine: gotLine, load: load, save: save };
 })(this);

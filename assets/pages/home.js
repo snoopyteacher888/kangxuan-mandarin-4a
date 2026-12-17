@@ -33,6 +33,6 @@
     main.appendChild(h('div', { class: 'home-tools' },
       h('button', { type: 'button', class: 'btn who-open', onclick: function () { ctx.go('#/who'); } }, me ? me.emoji + ' ' + me.name + '（換人）' : '👤 選擇身分'),
       h('button', { type: 'button', class: 'btn ws-open', onclick: function () { ctx.go('#/worksheet'); } }, '🖨️ 學習單印製'),
-      h('button', { type: 'button', class: 'btn pets-open', onclick: function () { ctx.go('#/pets'); } }, '🦕 我的恐龍')));
+      h('button', { type: 'button', class: 'btn pets-open', onclick: function () { ctx.go('#/pets'); } }, ctx.settings.mode === 'class' ? '🦕 全班的恐龍' : '🦕 我的恐龍')));
   };
 })(this);

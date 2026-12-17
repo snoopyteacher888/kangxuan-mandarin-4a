@@ -7,7 +7,7 @@ const B = require('../../backend/Code.gs');
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.json': 'application/json' };
 
 function start(port, opts = {}) {
-  const posts = [], speech = [];
+  const posts = [], speech = [], pets = [];
   const roster = opts.roster || [{ id: 'bear', emoji: '🐻', name: '小熊' }, { id: 'cat', emoji: '🐱', name: '小貓' }];
   const server = http.createServer((req, res) => {
     const url = new URL(req.url, 'http://x');
@@ -18,6 +18,13 @@ function start(port, opts = {}) {
         /* 讀雲端：測試在 global.__fakeDrive 放好要回傳的檔案 */
         if (msg.action === 'driveFiles') return res.end(JSON.stringify(msg.token !== 't1' ? { error: 'AUTH' } : (global.__fakeDrive || { error: 'UNKNOWN_ACTION' })));
         if (msg.action === 'roster') return res.end(JSON.stringify({ roster }));
+        /* 恐龍存到後台：一個學生一個學期一列 */
+        if (msg.action === 'petsSave') {
+          const bad = B.validatePets(msg, roster.map(r => r.id)); if (bad) return res.end(JSON.stringify({ error: 'BAD_RECORD', detail: bad }));
+          const up = B.upsertPets(pets, msg); if (!up.stale) { if (up.index < 0) pets.push(up.row); else pets[up.index] = up.row; }
+          return res.end(JSON.stringify({ ok: true }));
+        }
+        if (msg.action === 'petsGet') return res.end(JSON.stringify({ pets: B.petsList(pets, msg.season === 2 ? 2 : 1, msg.student || '') }));
         if (msg.action === 'login') return res.end(JSON.stringify(msg.password === 'teacher-pass' ? { token: 't1' } : { error: 'BAD_PASSWORD' }));
         if (msg.action === 'records') return res.end(JSON.stringify(msg.token === 't1' ? { records: posts.filter(p => p.action === 'submit').map(p => p.record), roster } : { error: 'AUTH' }));
         if (opts.oldBackend && ['speech', 'feedback', 'speechList', 'grade'].includes(msg.action)) return res.end(JSON.stringify({ error: 'UNKNOWN_ACTION' }));

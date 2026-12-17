@@ -27,6 +27,34 @@ function validateRecord(r) {
   return null;
 }
 
+/* 恐龍（老師要求：全班模式看得到每個學生在家養的恐龍）：一個學生、一個學期一列，存整份恐龍資料 */
+var PETS_COLUMNS = ['student', 'season', 'data', 'ts'];
+var PETS_MAX = 60000;
+function validatePets(b, rosterIds) {
+  if (!b || typeof b !== 'object') return 'missing';
+  if (typeof b.student !== 'string' || !/^[A-Za-z0-9_-]{1,20}$/.test(b.student)) return 'bad student';
+  if (b.student !== 'class' && rosterIds.indexOf(b.student) < 0) return 'not in roster';
+  if (b.season !== 1 && b.season !== 2) return 'bad season';
+  if (typeof b.ts !== 'number' || !(b.ts > 0)) return 'bad ts';
+  if (typeof b.data !== 'string' || b.data.length > PETS_MAX) return 'bad data';
+  try { var o = JSON.parse(b.data); if (!o || typeof o !== 'object' || Array.isArray(o)) return 'bad data'; } catch (e) { return 'bad data'; }
+  return null;
+}
+/* rows：[[student, season, data, ts], …]；回傳 { index（-1 = 新增）, row, stale（後台的比較新，不蓋掉） } */
+function upsertPets(rows, b) {
+  for (var i = 0; i < rows.length; i++) {
+    if (String(rows[i][0]) === b.student && Number(rows[i][1]) === b.season) {
+      if (Number(rows[i][3]) > b.ts) return { index: i, stale: true };
+      return { index: i, row: [b.student, b.season, b.data, b.ts] };
+    }
+  }
+  return { index: -1, row: [b.student, b.season, b.data, b.ts] };
+}
+function petsList(rows, season, student) {
+  return rows.filter(function (r) { return r[0] && Number(r[1]) === season && (!student || String(r[0]) === student); })
+    .map(function (r) { return { student: String(r[0]), data: String(r[2]), ts: Number(r[3]) }; });
+}
+
 function lockState(p, now) { return { locked: !!(p.lockedUntil && now < p.lockedUntil) }; }
 
 function registerFail(p, now) {
@@ -157,6 +185,9 @@ function speechSheet() { return sheetNamed('speech', SPEECH_COLUMNS); }
 function readSpeech() { return speechSheet().getDataRange().getValues().slice(1).filter(function (r) { return r[0]; }).map(speechFromRow); }
 function rosterSheet() { return sheetNamed('roster', ['id', 'emoji', 'name']); }
 
+function petsSheet() { return sheetNamed('pets', PETS_COLUMNS); }
+function petsRows() { return petsSheet().getDataRange().getValues().slice(1); }
+
 function readRoster() {
   var v = rosterSheet().getDataRange().getValues().slice(1);
   return v.filter(function (r) { return r[0]; }).map(function (r) { return { id: String(r[0]), emoji: String(r[1]), name: String(r[2]) }; });
@@ -247,6 +278,21 @@ function doPost(e) {
 
   if (action === 'roster') return json({ roster: readRoster() });
 
+  if (action === 'petsSave') {
+    var badP = validatePets(body, readRoster().map(function (r) { return r.id; }));
+    if (badP) return json({ error: 'BAD_RECORD', detail: badP });
+    var pl = LockService.getScriptLock();
+    pl.waitLock(10000);
+    try {
+      var up = upsertPets(petsRows(), body);
+      if (up.stale) return json({ ok: true, stale: true });
+      if (up.index < 0) petsSheet().appendRow(up.row);
+      else petsSheet().getRange(up.index + 2, 1, 1, PETS_COLUMNS.length).setValues([up.row]);
+      return json({ ok: true });
+    } finally { pl.releaseLock(); }
+  }
+  if (action === 'petsGet') return json({ pets: petsList(petsRows(), Number(body.season) === 2 ? 2 : 1, body.student ? String(body.student) : '') });
+
   if (action === 'login') {
     var p = props();
     var state = { fails: Number(p.getProperty('FAILS') || 0), lockedUntil: Number(p.getProperty('LOCKED_UNTIL') || 0) };
@@ -320,5 +366,6 @@ if (typeof module !== 'undefined') {
   module.exports = { validateRecord: validateRecord, lockState: lockState, registerFail: registerFail, toRow: toRow,
     fromRow: fromRow, submitRecord: submitRecord, filterRecords: filterRecords, validateRoster: validateRoster,
     SPEECH_COLUMNS: SPEECH_COLUMNS, validateSpeech: validateSpeech, speechToRow: speechToRow, speechFromRow: speechFromRow, filterSpeech: filterSpeech,
-    applyGrade: applyGrade, feedbackFor: feedbackFor, driveId: driveId };
+    applyGrade: applyGrade, feedbackFor: feedbackFor, driveId: driveId,
+    validatePets: validatePets, upsertPets: upsertPets, petsList: petsList };
 }

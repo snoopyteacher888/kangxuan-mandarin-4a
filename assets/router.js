@@ -57,7 +57,7 @@
       wsMain.appendChild(h('p', { class: 'notice loading-note' }, '載入中……'));
       H3A.data.allWords().then(function () { if (my !== renderToken) return; H3A.ui.clear(wsMain); H3A.pages.worksheet(wsMain, { go: go, settings: settings, params: { l: p[1] } }); }); return; }
     if (p[0] === 'pets') { /* 我的恐龍（老師要求） */
-      H3A.pages.pets(shell({ back: p[1] ? '#/' + p[1] : '#/', title: '我的恐龍' }), { go: go, settings: settings, params: { l: p[1] } }); return; }
+      H3A.pages.pets(shell({ back: p[1] ? '#/' + p[1] : '#/', title: settings.mode === 'class' ? '全班的恐龍' : '我的恐龍' }), { go: go, settings: settings, params: { l: p[1] } }); return; }
     if (p[0] === 'settings' || p[0] === 'teacher') {
       var name = p[0] === 'teacher' && p[1] === 'encrypt' ? 'encrypt' : p[0];
       if (!H3A.pages[name]) { go('#/'); return; }
