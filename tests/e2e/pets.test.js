@@ -38,5 +38,17 @@ test('student dinos sync; class mode shows a classmate\'s dinos', async () => {
   await c.evaluate(() => { H3A.session.saveSettings({ mode: 'student', student: 'bear', zhuyin: false }); });
   await c.goto(BASE + '#/pets'); await c.reload();
   await c.waitForFunction(() => JSON.stringify(H3A.petsUi.load('bear')).length > 2);
+  /* 更新前就養的恐龍（沒有時間戳記）：打開網站就送上後台 */
+  const d = await (await browser.newContext()).newPage();
+  await d.goto(BASE + '#/'); await d.waitForTimeout(300);
+  await d.evaluate(() => { H3A.session.saveSettings({ mode: 'student', student: 'cat', zhuyin: false }); const all = {}; const s = H3A.pets.lessonState(all, 'L01'); s.fed = [12, 0, 0]; all.L01 = s; H3A.store.set((DinoBook.season === 2 ? 'pets.term2.' : 'pets.') + 'cat', all); });
+  await d.goto(BASE + '#/'); await d.reload(); await d.waitForTimeout(1500);
+  const e = await (await browser.newContext()).newPage();
+  await e.goto(BASE + '#/'); await e.waitForTimeout(300);
+  await e.evaluate(() => H3A.session.saveSettings({ mode: 'class', zhuyin: false }));
+  await e.goto(BASE + '#/pets'); await e.reload();
+  if (await e.$('.picker-card[data-student="class"]').catch(() => null)) await e.click('.picker-card[data-student="class"]');
+  await e.waitForSelector('.friend-card[data-student="cat"]');
+  assert.match(await e.textContent('.friend-card[data-student="cat"]'), /🐣 1/);
   assert.deepEqual(errs, []);
 });

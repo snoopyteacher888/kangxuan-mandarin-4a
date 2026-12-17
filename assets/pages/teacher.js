@@ -107,7 +107,7 @@
       var status = r.status === 'ok' ? '✅ 合理' : r.status === 'redo' ? '🔁 再試一次' : '';
       return h('div', { class: 'speech-row', 'data-id': r.id },
         h('p', { class: 'small' }, who(r.student) + '　' + H3A.pages.activityTitle(r.activity) + '　' + fmtDate(r.ts) + (status ? '　目前：' + status : '')),
-        h('p', {}, '題目：' + r.prompt),
+        detailOf(r),
         h('p', { class: 'speech-said' }, h('strong', {}, r.said), H3A.ui.speaker(r.said, null)),
         h('div', { class: 'form-row' }, note,
           h('button', { type: 'button', class: 'btn-primary', 'data-grade': 'ok', onclick: function () { grade('ok'); } }, '✅ 合理'),
@@ -142,7 +142,21 @@
       return out;
     }
     var shownList = [];
+    /* 說說看的完整題目（前半句、句型、參考說法）：要先下載那一課的字詞資料，下載好再畫一次 */
+    var wordsAsked = {};
+    function detailOf(r) {
+      var w = root.H3A_WORDS && root.H3A_WORDS[r.lesson];
+      var d = w && H3A.wordq.speakDetail(w, r.qid);
+      if (!d) return h('p', {}, '題目：' + r.prompt);
+      var prefix = r.lesson && r.lesson !== 'L06' ? '第 ' + parseInt(r.lesson.slice(1), 10) + ' 課　' : '';
+      return h('div', { class: 'speech-q' }, d.filter(function (x) { return x[1]; }).map(function (x, i) {
+        return h('p', { class: i ? 'small' : '' }, (i ? '' : prefix) + x[0] + '：' + x[1]);
+      }));
+    }
     function showSpeech(list) {
+      var need = [];
+      list.forEach(function (r) { if (r.lesson && !wordsAsked[r.lesson] && H3A.data && !(root.H3A_WORDS && root.H3A_WORDS[r.lesson])) { wordsAsked[r.lesson] = true; need.push(H3A.data.words(r.lesson)); } });
+      if (need.length) Promise.all(need).then(function () { if (shownList === list) showSpeech(list); });
       shownList = list;
       H3A.ui.clear(gradeBox);
       var pending = list.filter(function (r) { return r.status === 'pending'; });

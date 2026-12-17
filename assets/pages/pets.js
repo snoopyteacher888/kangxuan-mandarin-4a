@@ -75,6 +75,9 @@
       if (r && r.ts > localTs) {
         try { H3A.store.set(key(student), JSON.parse(r.data)); H3A.store.set(key(student) + '.ts', r.ts); H3A.store.set(key(student) + '.sent', r.ts); } catch (e) { return; }
         if (onChange) onChange();
+      } else if (!r && !localTs && Object.keys(load(student)).length) {
+        /* 更新前就養的恐龍（沒有時間戳記）：打開網站就送上後台，不用等下次拿到食物 */
+        H3A.store.set(key(student) + '.ts', Date.now()); push(student, true);
       } else if (localTs && (!r || localTs > r.ts) && H3A.store.get(key(student) + '.sent', 0) !== localTs) push(student, true);
     }, function () { pulled[student] = false; });
   }
@@ -357,6 +360,10 @@
     lessons.forEach(function (m) { main.appendChild(section(student, m, m.id === focus)); });
     if (focus) { var el = document.getElementById('pets-' + focus); if (el && el.scrollIntoView) setTimeout(function () { el.scrollIntoView({ block: 'start' }); }, 0); }
   }
+  /* 一打開網站就跟後台對一次（不管在哪一頁） */
+  setTimeout(function () {
+    try { var st = H3A.session.settings(); pull(st.mode === 'class' ? 'class' : st.student, function () { if (H3A.router) H3A.router.render(); }); } catch (e) {}
+  }, 0);
   H3A.pages.pets = page;
   H3A.petsUi = { reward: reward, redoReward: redoReward, readReward: readReward, roam: roam, art: art, info: info, foodIcon: foodIcon, foodKind: foodKind, foodRow: foodRow, lessonThumbs: lessonThumbs, gotLine: gotLine, load: load, save: save };
 })(this);

@@ -403,7 +403,26 @@
     }
     return null;
   }
-  return { hanziQuestion: hanziQuestion, vocabQuestion: vocabQuestion, vocabKind: vocabKind, charWordQuestion: charWordQuestion, buildQuestion: buildQuestion, partSay: partSay, idiomOrderQuestion: idiomOrderQuestion, idiomSituationQuestion: idiomSituationQuestion, idiomFillQuestion: idiomFillQuestion, similarQuestion: similarQuestion, similarWordQuestion: similarWordQuestion, fixQuestion: fixQuestion,
+  /* 老師批改用（老師要求：看得到題目才知道怎麼改）：說說看的完整題目——前半句、句型、語詞、參考說法 */
+  function speakDetail(w, id) {
+    var pick = function (list) { return (list || []).filter(function (x) { return x.id === id; })[0]; };
+    var x, out = [];
+    if (!w) return null;
+    if (w.phrase && (x = pick(w.phrase.say))) return [['題目', x.ask ? '看圖說說看：' + x.ask + '？' : '看圖說說看：這是什麼樣的' + x.noun + '？'], ['參考說法', x.model]];
+    if (w.phrase && (x = pick(w.phrase.make))) return [['題目', '用「' + x.word + '」說一句話'], ['參考說法', x.model]];
+    for (var i = 0; i < (w.pattern || []).length; i++) {
+      var pt = w.pattern[i];
+      if ((x = pick(pt.half))) return [['題目', '把句子說完：「' + x.front + '＿＿＿」'], ['句型', pt.title], ['參考說法', x.front + x.model]];
+      if ((x = pick(pt.whole))) return [['題目', '用「' + pt.title + '」說一句話'], ['課本例句', (pt.examples || [])[0]], ['參考說法', x.model]];
+    }
+    if ((x = pick(w.vocab))) {
+      out.push(['題目', '用「' + x.word + '」說一句話'], ['語詞意思', x.meaning]);
+      if (x.example) out.push(['例句', x.example.replace(/＿+/, x.word)]);
+      return out;
+    }
+    return null;
+  }
+  return { speakDetail: speakDetail, hanziQuestion: hanziQuestion, vocabQuestion: vocabQuestion, vocabKind: vocabKind, charWordQuestion: charWordQuestion, buildQuestion: buildQuestion, partSay: partSay, idiomOrderQuestion: idiomOrderQuestion, idiomSituationQuestion: idiomSituationQuestion, idiomFillQuestion: idiomFillQuestion, similarQuestion: similarQuestion, similarWordQuestion: similarWordQuestion, fixQuestion: fixQuestion,
     listenQuestion: listenQuestion, whQuestion: whQuestion, WH: WH,
     phrasePickQuestion: phrasePickQuestion, chooseQuestion: chooseQuestion, matchQuestion: matchQuestion, conjQuestion: conjQuestion,
     patternFillQuestion: patternFillQuestion, rhetoricQuestion: rhetoricQuestion, rhetoricMarks: rhetoricMarks, rhYesNoQuestion: rhYesNoQuestion, rhPickQuestion: rhPickQuestion, patternClauses: patternClauses, speakQuestion: speakQuestion, readingHints: readingHints, findWordQuestion: findWordQuestion };
