@@ -49,6 +49,6 @@ test('student dinos sync; class mode shows a classmate\'s dinos', async () => {
   await e.goto(BASE + '#/pets'); await e.reload();
   if (await e.$('.picker-card[data-student="class"]').catch(() => null)) await e.click('.picker-card[data-student="class"]');
   await e.waitForSelector('.friend-card[data-student="cat"]');
-  assert.match(await e.textContent('.friend-card[data-student="cat"]'), /🐣 1/);
+  assert.match(await e.textContent('.friend-card[data-student="cat"]'), /孵出 1 隻/);
   assert.deepEqual(errs, []);
 });

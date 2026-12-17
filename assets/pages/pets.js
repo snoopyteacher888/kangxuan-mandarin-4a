@@ -309,7 +309,7 @@
     var close = h('button', { type: 'button', class: 'btn-primary friend-close', onclick: function () { ov.remove(); document.removeEventListener('keydown', esc); onClose(); } }, '← 回全班的恐龍');
     var head = h('div', { class: 'friend-head' }, close,
       h('h2', {}, me.emoji + ' ' + me.name + ' 養的恐龍'),
-      h('p', { class: 'pet-count' }, '🐣 孵出 ' + hatched(all) + ' 隻　🏅 養大 ' + P.grownCount(all) + ' 隻'));
+      h('p', { class: 'pet-count' }, '孵出 ' + hatched(all) + ' 隻　🏅 養大 ' + P.grownCount(all) + ' 隻'));
     var body = h('div', { class: 'friend-body' });
     var any = false;
     lessons.forEach(function (m) {
@@ -340,7 +340,7 @@
         var all = map[r.id] || {};
         grid.appendChild(h('button', { type: 'button', class: 'friend-card', 'data-student': r.id, onclick: function () { friendView(r.id, all, lessons, function () {}); } },
           h('span', { class: 'picker-emoji' }, r.emoji), h('span', { class: 'friend-name' }, r.name),
-          h('span', { class: 'friend-n' }, '🐣 ' + hatched(all) + '　🏅 ' + P.grownCount(all))));
+          h('span', { class: 'friend-n' }, '孵出 ' + hatched(all) + ' 隻　🏅 養大 ' + P.grownCount(all) + ' 隻')));
       });
     }, function () { status.textContent = '連不上後台，等一下再試試看。'; });
     return box;
