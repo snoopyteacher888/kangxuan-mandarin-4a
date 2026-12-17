@@ -1521,3 +1521,7 @@ html.zhuyin .zy-only { display: inline-block; font-size: 2em; line-height: 1; ve
 .friend-close { float: left; }
 .friend-body { max-width: 1100px; margin: 0 auto; }
 @media (max-width: 600px) { .friend-close { float: none; } }
+.pet-sync { font-size: .9em; margin: .3em 0 0; }
+.pet-sync.ok { color: #2E7D4F; }
+.pet-sync.fail { color: #B3541E; }
+.friend-reload { margin-top: 10px; }

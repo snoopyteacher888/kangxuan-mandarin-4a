@@ -55,8 +55,18 @@
     clearTimeout(pushTimer[student]);
     pushTimer[student] = setTimeout(function () {
       pushTimer[student] = null;
-      H3A.api.call('petsSave', body(student)).then(function (res) { if (res && res.ok) H3A.store.set(key(student) + '.sent', body(student).ts); }, function () {});
+      H3A.api.call('petsSave', body(student)).then(function (res) {
+        if (res && res.ok) { H3A.store.set(key(student) + '.sent', body(student).ts); syncNote(student, 'ok'); }
+        else syncNote(student, 'fail', res && (res.detail || res.error));
+      }, function () { syncNote(student, 'fail', 'offline'); });
     }, now ? 0 : 1500);
+  }
+  /* 我的恐龍頁上方：有沒有存到雲端（全班模式才看得到別台裝置養的恐龍） */
+  function syncNote(student, st, why) {
+    var el = document.querySelector('.pet-sync[data-student="' + student + '"]'); if (!el) return;
+    el.className = 'pet-sync ' + st;
+    el.textContent = st === 'ok' ? '☁️ 恐龍已經存到雲端，在學校也看得到！' : st === 'wait' ? '☁️ 正在存到雲端…' :
+      '⚠️ 恐龍還沒存到雲端（' + (why === 'offline' ? '沒有網路' : why === 'not in roster' ? '名冊裡沒有這個學生' : String(why || '後台沒有回應')) + '），等一下會再試。';
   }
   /* 換頁或關掉前，還沒送出的趕快送 */
   if (root.addEventListener) root.addEventListener('pagehide', function () {
@@ -81,9 +91,10 @@
       } else if (localTs && (!r || localTs > r.ts) && H3A.store.get(key(student) + '.sent', 0) !== localTs) push(student, true);
     }, function () { pulled[student] = false; });
   }
+  /* 每次打開都重新跟後台拿（老師回報：學生在別台裝置養的恐龍，全班模式看不到最新的） */
   var everyone = null;
   function fetchAll() {
-    if (!everyone) everyone = H3A.api.call('petsGet', { season: season() }).then(function (res) {
+    everyone = H3A.api.call('petsGet', { season: season() }).then(function (res) {
       var map = {};
       (res && res.pets || []).forEach(function (r) { try { map[r.student] = JSON.parse(r.data); } catch (e) {} });
       return map;
@@ -332,8 +343,13 @@
     var roster = H3A.session.roster();
     var status = h('p', { class: 'pet-tip', role: 'status' }, online() ? '讀取同學的恐龍…' : '要連上後台才看得到同學的恐龍。');
     var grid = h('div', { class: 'friend-grid' });
-    var box = h('section', { class: 'friends' }, h('h3', {}, H3A.ui.sayable(h('span', {}, '👀 看看同學在家養的恐龍'), '看看同學在家養的恐龍，點同學的頭像')), status, grid);
-    if (!online()) return box;
+    var again = h('button', { type: 'button', class: 'btn-secondary friend-reload', onclick: function () { load2(); } }, '🔄 重新整理');
+    var box = h('section', { class: 'friends' }, h('h3', {}, H3A.ui.sayable(h('span', {}, '👀 看看同學在家養的恐龍'), '看看同學在家養的恐龍，點同學的頭像')), status, grid, again);
+    if (!online()) { again.hidden = true; return box; }
+    load2();
+    return box;
+    function load2() {
+    H3A.ui.clear(grid); status.textContent = '讀取同學的恐龍…';
     fetchAll().then(function (map) {
       status.textContent = '點同學的頭像，看看他養的恐龍！';
       roster.forEach(function (r) {
@@ -342,8 +358,8 @@
           h('span', { class: 'picker-emoji' }, r.emoji), h('span', { class: 'friend-name' }, r.name),
           h('span', { class: 'friend-n' }, '孵出 ' + hatched(all) + ' 隻　🏅 養大 ' + P.grownCount(all) + ' 隻')));
       });
-    }, function () { status.textContent = '連不上後台，等一下再試試看。'; });
-    return box;
+    }, function () { status.textContent = '連不上後台，等一下再按「重新整理」。'; });
+    }
   }
 
   function page(main, ctx) {
@@ -354,7 +370,12 @@
     main.appendChild(h('div', { class: 'pet-top' },
       h('p', {}, '做完關卡可以拿到那一課的食物，答對越多拿越多：簡單的關卡給葉子（+1），難的關卡給莓果（+3），錯題複習、朗讀課文、訂正老師退回的句子給稀有的黃金果實（+5），一關全部第一次就答對給肉排（+2，每天都能拿），還有機會掉特殊精華，餵蛋會孵出星耀恐龍！重複練習也能再拿到食物喔。'),
       h('p', {}, '孵化後可左右拖曳恐龍，旋轉看全身。長到 10 點蛋會孵出來，之後每 10 點長大一次：寶寶 → 幼年 → 少年，長到 ' + P.GROWN + ' 點就是成熟的恐龍。'),
-      h('p', { class: 'pet-count' }, '🏅 已經養大 ' + grown + ' / ' + total + ' 隻恐龍')));
+      h('p', { class: 'pet-count' }, '🏅 已經養大 ' + grown + ' / ' + total + ' 隻恐龍'),
+      syncable(student) && student !== 'class' ? h('p', { class: 'pet-sync', 'data-student': student }) : null));
+    if (syncable(student) && student !== 'class') {
+      var sent = H3A.store.get(key(student) + '.sent', 0), ts = H3A.store.get(key(student) + '.ts', 0);
+      setTimeout(function () { if (sent && sent === ts) syncNote(student, 'ok'); else if (Object.keys(load(student)).length) { syncNote(student, 'wait'); push(student, true); } else syncNote(student, 'ok'); }, 0);
+    }
     if (ctx.settings.mode === 'class' && H3A.session.roster().length) main.appendChild(friendsBar(lessons));
     var focus = ctx.params && ctx.params.l;
     lessons.forEach(function (m) { main.appendChild(section(student, m, m.id === focus)); });
