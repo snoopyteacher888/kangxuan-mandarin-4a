@@ -271,33 +271,80 @@
     '再做一關，我想吃莓果！', '我想快快長大！', '讀書好好玩！', '你是我最好的朋友！',
     '答錯沒關係，再試一次就會了！', '吼～我是勇敢的恐龍！', '錯題複習可以拿到黃金果實喔！'];
   var SAY_BABY = ['我還小，要多吃一點！', '蛋殼好舒服喔！'];
-  var SPOTS = ['walk-bl', 'peek-r', 'walk-br'];
   var lastSay = -1;
+  /* 孵出來的恐龍一直都在畫面上，整個畫面上下左右慢慢走（老師要求：不要只在同一邊、出現的頻率要高）。
+     lessonId 給了：只有這一課的；沒給（首頁）：每一課孵出來的都算，最多 8 隻 */
+  var MAX_ROAM = 8;
   function roam(student, lessonId) {
-    var s = P.lessonState(load(student), lessonId), wrap = h('div', { class: 'dino-roam' }), n = 0;
-    for (var i = 0; i < P.PER_LESSON; i++) {
-      var st = P.stage(s.fed[i]);
-      if (st === 'egg') continue; /* 還是蛋的不出來 */
-      (function (slot, st, sp) {
-        var d = info(lessonId, slot), nm = (sp ? '星耀' : '') + d.name;
-        var pic = h('span', { class: 'roam-pic' + (sp ? ' special' : '') });
-        book.mount(pic, d, s.fed[slot], sp);
-        var bubble = h('span', { class: 'roam-say', role: 'status' });
-        var timer = null;
-        var btn = h('button', { type: 'button', class: 'roam-dino ' + SPOTS[n % SPOTS.length] + ' st-' + st, 'aria-label': nm + '，點我說話',
-          style: '--delay:' + (n * 2.3) + 's', onclick: function () {
-            var list = SAY.concat(st === 'baby' ? SAY_BABY : []), k;
-            do { k = Math.floor(Math.random() * list.length); } while (k === lastSay && list.length > 1);
-            lastSay = k;
-            bubble.textContent = list[k];
-            btn.classList.remove('jump'); void btn.offsetWidth; btn.classList.add('jump', 'talk');
-            clearTimeout(timer); timer = setTimeout(function () { btn.classList.remove('talk'); }, 3200);
-            H3A.tts.speak(list[k]);
-          } }, h('span', { class: 'roam-body' }, pic), bubble);
-        wrap.appendChild(btn); n++;
-      })(i, st, s.special[i]);
-    }
-    return n ? wrap : null;
+    var all = load(student), list = [];
+    var ids = lessonId ? [lessonId] : Object.keys(all).filter(function (k) { return all[k] && all[k].fed; });
+    ids.forEach(function (id) {
+      var s = P.lessonState(all, id);
+      for (var i = 0; i < P.PER_LESSON; i++) if (P.stage(s.fed[i]) !== 'egg') list.push({ id: id, slot: i, fed: s.fed[i], st: P.stage(s.fed[i]), sp: s.special[i] });
+    });
+    if (!list.length) return null;
+    if (list.length > MAX_ROAM) list = list.sort(function (a, b) { return b.fed - a.fed; }).slice(0, MAX_ROAM);
+    var wrap = h('div', { class: 'dino-roam' }), walkers = [];
+    var calmMode = calm();
+    list.forEach(function (x, n) {
+      var d = info(x.id, x.slot), nm = (x.sp ? '星耀' : '') + d.name;
+      var pic = h('span', { class: 'roam-pic' + (x.sp ? ' special' : '') });
+      book.mount(pic, d, x.fed, x.sp);
+      var bubble = h('span', { class: 'roam-say', role: 'status' });
+      var w = { x: 0, y: 0, timer: null, talkTimer: null, talking: false };
+      var btn = h('button', { type: 'button', class: 'roam-dino st-' + x.st, 'aria-label': nm + '，點我說話', onclick: function () {
+        var list2 = SAY.concat(x.st === 'baby' ? SAY_BABY : []), k;
+        do { k = Math.floor(Math.random() * list2.length); } while (k === lastSay && list2.length > 1);
+        lastSay = k;
+        bubble.textContent = list2[k];
+        /* 停下來說話：停在現在的位置，說完再繼續走 */
+        var r = btn.getBoundingClientRect(); w.x = r.left; w.y = r.top; w.talking = true;
+        btn.style.transition = 'none'; btn.style.left = w.x + 'px'; btn.style.top = w.y + 'px';
+        btn.classList.remove('walking', 'jump'); void btn.offsetWidth; btn.classList.add('jump', 'talk');
+        btn.classList.toggle('say-left', w.x > innerWidth / 2);
+        clearTimeout(w.timer); clearTimeout(w.talkTimer);
+        w.talkTimer = setTimeout(function () { btn.classList.remove('talk'); w.talking = false; next(400); }, 3200);
+        H3A.tts.speak(list2[k]);
+      } }, h('span', { class: 'roam-body' }, pic), bubble);
+      w.btn = btn;
+      function size() { var r = btn.getBoundingClientRect(); return [r.width || 96, r.height || 80]; }
+      /* 畫面切成 4 塊，每隻恐龍一開始在不同的一塊，之後隨便走到畫面上任何地方 */
+      function spot(q) {
+        var sz = size(), W = Math.max(0, innerWidth - sz[0] - 8), H = Math.max(0, innerHeight - sz[1] - 8), top = 70;
+        if (q === undefined) return [4 + Math.random() * W, top + Math.random() * Math.max(0, H - top)];
+        var qx = q % 2, qy = Math.floor(q / 2) % 2;
+        return [4 + (qx + Math.random()) * W / 2, top + (qy + Math.random()) * Math.max(0, H - top) / 2];
+      }
+      function next(wait) {
+        clearTimeout(w.timer);
+        w.timer = setTimeout(function () {
+          if (!document.body.contains(wrap)) return;            /* 換頁了：不再走 */
+          if (w.talking || document.hidden) { next(1500); return; }
+          var to = spot(), dx = to[0] - w.x, dy = to[1] - w.y, dist = Math.hypot(dx, dy), dur = Math.max(2.5, dist / 55);
+          btn.classList.toggle('face-left', dx < 0);
+          btn.classList.add('walking');
+          btn.style.transition = 'left ' + dur + 's linear, top ' + dur + 's linear';
+          btn.style.left = to[0] + 'px'; btn.style.top = to[1] + 'px';
+          w.x = to[0]; w.y = to[1];
+          w.timer = setTimeout(function () { btn.classList.remove('walking'); next(800 + Math.random() * 3500); }, dur * 1000);
+        }, wait);
+      }
+      w.start = function () {
+        var p0 = spot(n % 4); w.x = p0[0]; w.y = p0[1];
+        btn.style.left = w.x + 'px'; btn.style.top = w.y + 'px';
+        btn.classList.toggle('face-left', Math.random() < .5);
+        if (!calmMode) next(300 + n * 700);
+      };
+      walkers.push(w);
+      wrap.appendChild(btn);
+    });
+    /* 放進畫面之後才量得到大小：等一下再開始走 */
+    var tries = 0;
+    (function begin() {
+      if (document.body.contains(wrap)) { walkers.forEach(function (w) { w.start(); }); return; }
+      if (tries++ < 40) setTimeout(begin, 50);
+    })();
+    return wrap;
   }
 
   /* ===== 全班模式：點同學的頭像，看他在家養的恐龍（只能看、不能餵） ===== */

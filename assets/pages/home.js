@@ -34,5 +34,8 @@
       h('button', { type: 'button', class: 'btn who-open', onclick: function () { ctx.go('#/who'); } }, me ? me.emoji + ' ' + me.name + '（換人）' : '👤 選擇身分'),
       h('button', { type: 'button', class: 'btn ws-open', onclick: function () { ctx.go('#/worksheet'); } }, '🖨️ 學習單印製'),
       h('button', { type: 'button', class: 'btn pets-open', onclick: function () { ctx.go('#/pets'); } }, ctx.settings.mode === 'class' ? '🦕 全班的恐龍' : '🦕 我的恐龍')));
+    /* 每一課孵出來的恐龍都在首頁走來走去（老師要求） */
+    var pets = H3A.petsUi && H3A.petsUi.roam(petWho, null);
+    if (pets) main.appendChild(pets);
   };
 })(this);

@@ -77,7 +77,7 @@
       });
       if (grid.childNodes.length) main.appendChild(h('section', { class: 'menu-section' }, h('h2', { class: 'menu-title' }, sec.title), grid));
     });
-    /* 這一課孵出來的恐龍在畫面角落走來走去（老師要求） */
+    /* 這一課孵出來的恐龍在整個畫面走來走去（老師要求） */
     var pets = H3A.petsUi && H3A.petsUi.roam(ctx.student || 'guest', ctx.lessonId);
     if (pets) main.appendChild(pets);
   };
