@@ -180,6 +180,22 @@ function sheetNamed(name, header) {
   return sh;
 }
 
+/* 團隊競賽（老師要求）：這一課每一題全班的答錯情形。只回傳題號和數字，不含學生名字 */
+function classStats(rows, lesson) {
+  var out = {}, who = {};
+  rows.forEach(function (r) {
+    if (!r || r.lesson !== lesson) return;
+    (r.items || []).forEach(function (it) {
+      if (!it || !it.q || it.status) return;
+      var q = String(it.q), s = out[q] || (out[q] = { n: 0, wrong: 0, students: 0 });
+      s.n++; if (it.result !== 'first') s.wrong++;
+      var w = who[q] || (who[q] = {});
+      if (!w[r.student]) { w[r.student] = 1; s.students++; }
+    });
+  });
+  return out;
+}
+
 function recordsSheet() { return sheetNamed('records', COLUMNS); }
 function speechSheet() { return sheetNamed('speech', SPEECH_COLUMNS); }
 function readSpeech() { return speechSheet().getDataRange().getValues().slice(1).filter(function (r) { return r[0]; }).map(speechFromRow); }
@@ -276,6 +292,16 @@ function doPost(e) {
     } finally { gl.releaseLock(); }
   }
 
+  if (action === 'classStats') {
+    var lessonC = String(body.lesson || '');
+    if (!/^L\d\d$/.test(lessonC)) return json({ error: 'BAD_LESSON' });
+    var cache = CacheService.getScriptCache(), hit = cache.get('cs_' + lessonC);
+    if (hit) return json({ stats: JSON.parse(hit) });
+    var stats = classStats(recordsSheet().getDataRange().getValues().slice(1).filter(function (r) { return r[0]; }).map(fromRow), lessonC);
+    try { cache.put('cs_' + lessonC, JSON.stringify(stats), 300); } catch (e) {}
+    return json({ stats: stats });
+  }
+
   if (action === 'roster') return json({ roster: readRoster() });
 
   if (action === 'petsSave') {
@@ -367,5 +393,5 @@ if (typeof module !== 'undefined') {
     fromRow: fromRow, submitRecord: submitRecord, filterRecords: filterRecords, validateRoster: validateRoster,
     SPEECH_COLUMNS: SPEECH_COLUMNS, validateSpeech: validateSpeech, speechToRow: speechToRow, speechFromRow: speechFromRow, filterSpeech: filterSpeech,
     applyGrade: applyGrade, feedbackFor: feedbackFor, driveId: driveId,
-    validatePets: validatePets, upsertPets: upsertPets, petsList: petsList };
+    validatePets: validatePets, upsertPets: upsertPets, petsList: petsList, classStats: classStats };
 }

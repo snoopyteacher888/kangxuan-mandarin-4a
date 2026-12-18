@@ -56,6 +56,15 @@
           h('div', { class: 'lc-status' }, h('span', {}, '有 ' + n.redo + ' 句要修改')),
           h('button', { type: 'button', class: 'lc-go', 'data-activity': 'redo', onclick: function () { ctx.go('#/' + ctx.lessonId + '/redo'); } }, '開始 →')))));
     });
+    /* 全班模式：團隊競賽（老師要求：紅藍兩隊輪流答題，全班常錯的題為主） */
+    if (ctx.settings && ctx.settings.mode === 'class') {
+      var tdesc = '紅隊、藍隊輪流答題，全班常錯的題目為主，贏了恐龍多吃一點';
+      main.appendChild(h('section', { class: 'menu-section team-section' }, h('h2', { class: 'menu-title' }, '🏆 團隊競賽'),
+        h('div', { class: 'lesson-grid-cards' }, h('div', { class: 'lc-card', style: '--c:#C9463D' },
+          h('div', { class: 'lc-head' }, h('span', { class: 'lc-icon' }, '🏆'), H3A.ui.sayable(h('h3', { class: 'lc-name' }, '團隊競賽'), '團隊競賽。' + tdesc)),
+          h('p', { class: 'lc-desc' }, tdesc),
+          h('button', { type: 'button', class: 'lc-go', 'data-activity': 'team', onclick: function () { ctx.go('#/' + ctx.lessonId + '/team'); } }, '開始 →')))));
+    }
     SECTIONS.forEach(function (sec) {
       var grid = h('div', { class: 'lesson-grid-cards' });
       sec.cards.forEach(function (c) {

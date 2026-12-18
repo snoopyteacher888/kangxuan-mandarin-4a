@@ -120,6 +120,14 @@
     save(student, r.all);
     return r.got;
   }
+  /* 團隊競賽結束（team.js）：食物給全班的恐龍（這一課） */
+  function teamReward(lessonId, got) {
+    var all = load('class'), s = P.lessonState(all, lessonId);
+    Object.keys(got || {}).forEach(function (k) { if (s.inv[k] !== undefined) s.inv[k] += got[k]; });
+    all[lessonId] = s;
+    save('class', all);
+    return got;
+  }
   /* 結果頁：「得到 葉子×2、肉排×1」 */
   function gotLine(got) {
     var out = [];
@@ -433,5 +441,5 @@
     try { var st = H3A.session.settings(); pull(st.mode === 'class' ? 'class' : st.student, function () { if (H3A.router) H3A.router.render(); }); } catch (e) {}
   }, 0);
   H3A.pages.pets = page;
-  H3A.petsUi = { reward: reward, redoReward: redoReward, readReward: readReward, roam: roam, art: art, info: info, foodIcon: foodIcon, foodKind: foodKind, foodRow: foodRow, lessonThumbs: lessonThumbs, gotLine: gotLine, load: load, save: save };
+  H3A.petsUi = { teamReward: teamReward, reward: reward, redoReward: redoReward, readReward: readReward, roam: roam, art: art, info: info, foodIcon: foodIcon, foodKind: foodKind, foodRow: foodRow, lessonThumbs: lessonThumbs, gotLine: gotLine, load: load, save: save };
 })(this);

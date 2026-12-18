@@ -1521,3 +1521,44 @@ html.zhuyin .zy-only { display: inline-block; font-size: 2em; line-height: 1; ve
 .take-pick { flex: 1; display: flex; align-items: center; gap: 8px; text-align: left; font: inherit; background: #fff; border: 2px solid #e6dccf; border-radius: 12px; padding: 6px 10px; cursor: pointer; color: inherit; }
 .said-take.picked .take-pick { border-color: var(--brand); background: #fff6ea; }
 .take-mark { font-size: .8em; }
+/* 團隊競賽（老師要求）：投影用，字大、隊伍顏色清楚 */
+.team-tip { text-align: center; font-size: 1.15rem; }
+.team-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 12px; margin: 16px 0; }
+.team-pick { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px; font: inherit; font-size: 1.1rem; background: #fff; border: 4px solid #e6dccf; border-radius: 16px; cursor: pointer; color: inherit; }
+.team-pick .picker-emoji { font-size: 2.2rem; }
+.team-pick[data-team="red"] { border-color: #d9463a; background: #fdecea; }
+.team-pick[data-team="blue"] { border-color: #2f6fc0; background: #e8f0fb; }
+.team-pick[data-team="red"]::after { content: "🔴 紅隊"; font-size: .85rem; font-weight: 700; color: #b2352b; }
+.team-pick[data-team="blue"]::after { content: "🔵 藍隊"; font-size: .85rem; font-weight: 700; color: #245aa0; }
+.team-setup-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; }
+.team-counts { width: 100%; text-align: center; font-weight: 700; font-size: 1.2rem; margin: 0; }
+.team-start:disabled { opacity: .45; cursor: not-allowed; }
+.team-board { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 16px; margin-bottom: 12px; background: #fff; border: 3px solid #e6dccf; border-radius: 999px; font-size: 1.3rem; font-weight: 700; }
+.team-score b { font-size: 2rem; }
+.team-score.red { color: #b2352b; } .team-score.blue { color: #245aa0; }
+.team-score.pop b { display: inline-block; animation: team-pop .6s ease; }
+@keyframes team-pop { 0% { transform: scale(1); } 40% { transform: scale(1.6); } 100% { transform: scale(1); } }
+.team-count { color: #6b5a4a; }
+.team-page.turn-red .team-stage { border-color: #d9463a; background: #fff6f5; }
+.team-page.turn-blue .team-stage { border-color: #2f6fc0; background: #f4f8ff; }
+.team-stage { border: 5px solid #e6dccf; border-radius: 20px; padding: 14px 18px; }
+.team-stage.paused .team-q { opacity: .35; }
+.team-turn { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 14px; font-size: 1.4rem; font-weight: 700; }
+.team-turn[data-team="red"] .team-turn-name { color: #b2352b; } .team-turn[data-team="blue"] .team-turn-name { color: #245aa0; }
+.team-hard { background: #ffe58a; border-radius: 999px; padding: 2px 12px; }
+.team-timer { font-size: 1.8rem; min-width: 1.6em; display: inline-block; text-align: center; }
+.team-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-top: 14px; }
+.team-opts.list { grid-template-columns: 1fr; }
+.team-opt { min-height: 72px; font: inherit; font-size: 1.5rem; background: #fff; border: 4px solid #e6dccf; border-radius: 16px; cursor: pointer; color: inherit; padding: 8px 12px; }
+.team-opt.yes { border-color: #3a9b5c; background: #e9f7ee; }
+.team-opt.no { border-color: #d9463a; background: #fdecea; text-decoration: line-through; }
+.team-opt:disabled { cursor: default; }
+.team-front { text-align: center; font-size: 1.5rem; font-weight: 700; }
+.team-judge { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin-top: 14px; }
+.team-judge .team-ok, .team-judge .team-no { min-width: 160px; min-height: 64px; font-size: 1.3rem; }
+.team-model { text-align: center; color: #6b5a4a; font-size: 1.2rem; }
+.team-msg { text-align: center; font-size: 1.4rem; font-weight: 700; margin-top: 12px; }
+.team-msg.ok { color: #2d7a48; } .team-msg.bad { color: #b2352b; }
+.team-msg button { margin: 6px; }
+.team-winner { font-size: 2rem; }
+.team-final { font-size: 1.4rem; font-weight: 700; }

@@ -17,6 +17,7 @@ function start(port, opts = {}) {
         res.setHeader('Access-Control-Allow-Origin', '*'); res.setHeader('Content-Type', 'application/json');
         /* 讀雲端：測試在 global.__fakeDrive 放好要回傳的檔案 */
         if (msg.action === 'driveFiles') return res.end(JSON.stringify(msg.token !== 't1' ? { error: 'AUTH' } : (global.__fakeDrive || { error: 'UNKNOWN_ACTION' })));
+        if (msg.action === 'classStats') return res.end(JSON.stringify({ stats: B.classStats(posts.filter(p => p.action === 'submit').map(p => p.record), msg.lesson) }));
         if (msg.action === 'roster') return res.end(JSON.stringify({ roster }));
         /* 恐龍存到後台：一個學生一個學期一列 */
         if (msg.action === 'petsSave') {

@@ -101,3 +101,17 @@ test('pets: validate, upsert keeps newer, list by season', () => {
   assert.equal(B.upsertPets(rows, Object.assign({}, ok, { season: 2 })).index, -1);
   assert.deepEqual(B.petsList([['bear', 1, '{}', 3], ['bear', 2, '{"a":1}', 4], ['', 1, '', 0]], 2), [{ student: 'bear', data: '{"a":1}', ts: 4 }]);
 });
+
+/* 團隊競賽：全班每一題的答錯率（不含名字） */
+test('classStats counts first-try per question, no names', () => {
+  const rows = [
+    { student: 'bear', lesson: 'L01', items: [{ q: 'v1', result: 'first' }, { q: 'v2', result: 'hint1' }] },
+    { student: 'cat', lesson: 'L01', items: [{ q: 'v2', result: 'taught' }, { q: 's1', result: 'pending', status: 'pending' }] },
+    { student: 'dog', lesson: 'L02', items: [{ q: 'v1', result: 'hint1' }] }
+  ];
+  const s = B.classStats(rows, 'L01');
+  assert.deepEqual(s.v1, { n: 1, wrong: 0, students: 1 });
+  assert.deepEqual(s.v2, { n: 2, wrong: 2, students: 2 });
+  assert.equal(s.s1, undefined);
+  assert.ok(!JSON.stringify(s).includes('bear'));
+});

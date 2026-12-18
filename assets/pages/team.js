@@ -1,0 +1,252 @@
+/* 團隊競賽（老師要求）：只用老師電腦投影，紅藍兩隊輪流答 10 題。
+   題目以全班常錯的題為主（後台 classStats），隊伍自己派人上台；答錯換一位再試，答對拿一半分。
+   結束後全班恐龍得到食物，贏的隊伍多一個黃金果實。比賽結果不送到後台、不算個人星星和錯題複習。 */
+(function (root) {
+  var H3A = root.H3A; var h = H3A.ui.h; var T = H3A.team;
+  var NAME = { red: '紅隊', blue: '藍隊' }, DOT = { red: '🔴', blue: '🔵' };
+
+  /* ---------- 題目 ---------- */
+  function ids(w) {
+    var out = [];
+    function add(list, pre) { (list || []).forEach(function (x) { if (x && x.id) out.push((pre || '') + x.id); }); }
+    add(w.hanzi); add(w.vocab); add(w.similar); add(w.similar, 'sw-'); add(w.charwords); add(w.listen); add(w.wh);
+    if (w.phrase) { add(w.phrase.pick); add(w.phrase.choose); }
+    (w.pattern || []).forEach(function (pt) { add(pt.match); add(pt.conj); });
+    if (w.rhetoric) { add(w.rhetoric.quiz); (w.rhetoric.cards || []).forEach(function (c) { add(c.yesno); add(c.pick); }); }
+    return out;
+  }
+  /* 選擇題：只要一般的「點一個選項」題（拖拉、排字、改錯字、聽力只聽不看的不出） */
+  function choiceQ(w, id, rnd) {
+    var q = H3A.wordq.findWordQuestion(w, id, rnd);
+    return q && !q.type && !q.drag && !q.hideText && !q.equation && !q.headChar && q.options && q.options.length > 1 ? q : null;
+  }
+  /* 說說看：題目文字和 phrase.js、pattern.js 一樣 */
+  function speakItems(w) {
+    var Q = H3A.wordq, out = [];
+    if (w.phrase) {
+      (w.phrase.say || []).forEach(function (x) { out.push({ id: x.id, make: function () { return Q.speakQuestion(x, { kind: 'phrase', accept: x.accept }, x.ask ? '看圖說說看：' + x.ask + '？' : '看圖說說看：這是什麼樣的' + x.noun + '？'); } }); });
+      (w.phrase.make || []).forEach(function (x) { out.push({ id: x.id, make: function () { return Q.speakQuestion(x, { kind: 'word', word: x.word, min: 6 }, '用「' + x.word + '」說一句話'); } }); });
+    }
+    (w.pattern || []).forEach(function (pt) {
+      (pt.half || []).forEach(function (x) { out.push({ id: x.id, make: function () { return Q.speakQuestion(x, { kind: 'pattern', key: pt.key, front: x.front }, '說說看：把句子說完'); } }); });
+      (pt.whole || []).forEach(function (x) { out.push({ id: x.id, make: function () { return Q.speakQuestion(x, { kind: 'pattern', key: pt.key }, '用「' + pt.title + '」說一句話'); } }); });
+    });
+    return out;
+  }
+  function buildQuestions(ctx, stats) {
+    var w = ctx.words || {}, rnd = H3A.quizgen.rng(Date.now() & 0xffffffff), built = {}, cands = [];
+    ids(w).forEach(function (id) {
+      if (built[id]) return;
+      var q = choiceQ(w, id, rnd);
+      if (q) { built[id] = q; cands.push({ id: id, kind: 'choice' }); }
+    });
+    speakItems(w).forEach(function (s) { if (!built[s.id]) { built[s.id] = s; cands.push({ id: s.id, kind: 'speak' }); } });
+    return T.pickQuestions(cands, stats || {}, rnd).map(function (p) {
+      var q = p.kind === 'speak' ? built[p.id].make() : built[p.id];
+      return { q: q, kind: p.kind, hard: p.hard };
+    });
+  }
+
+  /* ---------- 分隊 ---------- */
+  function setup(main, ctx, start) {
+    var split = H3A.store.get('teamSplit', {}) || {};
+    var roster = H3A.session.roster();
+    var wrap = h('div', { class: 'team-setup' });
+    var title = '分隊：點頭像，點一下紅隊、再點藍隊、再點不參加';
+    wrap.appendChild(h('div', { class: 'prompt' }, H3A.ui.sayable(h('h2', {}, '🏆 團隊競賽'), '團隊競賽')));
+    wrap.appendChild(h('p', { class: 'team-tip' }, title));
+    var grid = h('div', { class: 'team-grid' });
+    var go = h('button', { type: 'button', class: 'btn-primary team-start', onclick: function () {
+      if (go.disabled) return;
+      H3A.store.set('teamSplit', split);
+      start(split);
+    } }, '▶ 開始比賽');
+    function paint() {
+      Array.prototype.forEach.call(grid.children, function (b) { b.dataset.team = split[b.dataset.student] || ''; });
+      var n = { red: 0, blue: 0 };
+      Object.keys(split).forEach(function (k) { if (n[split[k]] !== undefined && roster.some(function (r) { return r.id === k; })) n[split[k]]++; });
+      counts.textContent = '🔴 紅隊 ' + n.red + ' 人　🔵 藍隊 ' + n.blue + ' 人';
+      go.disabled = !(n.red && n.blue);
+    }
+    roster.forEach(function (r) {
+      grid.appendChild(h('button', { type: 'button', class: 'team-pick', 'data-student': r.id, onclick: function () {
+        var cur = split[r.id];
+        split[r.id] = cur === 'red' ? 'blue' : cur === 'blue' ? '' : 'red';
+        if (!split[r.id]) delete split[r.id];
+        paint();
+      } }, h('span', { class: 'picker-emoji' }, r.emoji), h('span', {}, r.name)));
+    });
+    var counts = h('p', { class: 'team-counts' });
+    wrap.appendChild(grid);
+    wrap.appendChild(h('div', { class: 'team-setup-actions' }, counts,
+      h('button', { type: 'button', class: 'btn-secondary team-random', onclick: function () {
+        var list = roster.map(function (r) { return r.id; }), rnd = Math.random;
+        for (var i = list.length - 1; i > 0; i--) { var j = Math.floor(rnd() * (i + 1)); var t = list[i]; list[i] = list[j]; list[j] = t; }
+        split = {}; list.forEach(function (id, k) { split[id] = k % 2 ? 'blue' : 'red'; });
+        paint();
+      } }, '🎲 隨機分隊'), go));
+    if (!roster.length) wrap.appendChild(h('p', { class: 'notice' }, '還沒有學生名冊，請老師先到老師後台設定名冊。'));
+    main.appendChild(wrap);
+    paint();
+  }
+
+  /* ---------- 比賽 ---------- */
+  function play(main, ctx, split, list) {
+    var score = { red: 0, blue: 0 }, idx = 0, timer = null, left = 0, paused = false;
+    var board = h('div', { class: 'team-board' },
+      h('span', { class: 'team-score red' }, '🔴 紅隊 ', h('b', { class: 'score-red' }, '0'), ' 分'),
+      h('span', { class: 'team-count' }),
+      h('span', { class: 'team-score blue' }, '藍隊 ', h('b', { class: 'score-blue' }, '0'), ' 分 🔵'));
+    var stage = h('div', { class: 'team-stage' });
+    main.appendChild(board); main.appendChild(stage);
+    function fmt(n) { return String(Math.round(n * 10) / 10); }
+    function paintScore(team) {
+      board.querySelector('.score-red').textContent = fmt(score.red);
+      board.querySelector('.score-blue').textContent = fmt(score.blue);
+      if (team) { var el = board.querySelector('.team-score.' + team); el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
+    }
+    function stopTimer() { clearInterval(timer); timer = null; }
+    function show() {
+      stopTimer();
+      if (idx >= list.length) { finish(); return; }
+      var item = list[idx], q = item.q, team = T.teamOf(idx), attempt = 1, locked = false;
+      board.querySelector('.team-count').textContent = '第 ' + (idx + 1) + '／' + list.length + ' 題';
+      main.classList.remove('turn-red', 'turn-blue'); main.classList.add('turn-' + team);
+      H3A.ui.clear(stage);
+      var timerEl = h('b', { class: 'team-timer' }), pauseBtn = h('button', { type: 'button', class: 'btn-secondary team-pause', onclick: togglePause }, '⏸ 暫停');
+      stage.appendChild(h('div', { class: 'team-turn', 'data-team': team },
+        h('span', { class: 'team-turn-name' }, '輪到：' + DOT[team] + ' ' + NAME[team]),
+        item.hard ? h('span', { class: 'team-hard' }, '⭐ 難題（' + T.points(true, 1) + ' 分）') : null,
+        h('span', { class: 'team-clock' }, '⏱ ', timerEl, ' 秒'), pauseBtn));
+      var msg = h('div', { class: 'team-msg', role: 'status' });
+      var body = h('div', { class: 'team-q', 'data-qid': q.id, 'data-kind': item.kind });
+      stage.appendChild(body); stage.appendChild(msg);
+      H3A.tts.speak(NAME[team] + '。' + (q.say || q.prompt));
+
+      function startTimer() {
+        stopTimer(); paused = false; pauseBtn.textContent = '⏸ 暫停';
+        left = T.TIME[item.kind]; timerEl.textContent = left;
+        timer = setInterval(function () {
+          /* 換頁了（老師按返回）：停止倒數，不要在別的頁面出聲 */
+          if (!document.body.contains(stage)) { stopTimer(); return; }
+          if (paused) return;
+          left--; timerEl.textContent = Math.max(0, left);
+          if (left <= 0) { stopTimer(); wrong(true); }
+        }, 1000);
+      }
+      function togglePause() {
+        if (!timer) return;
+        paused = !paused;
+        pauseBtn.textContent = paused ? '▶ 繼續' : '⏸ 暫停';
+        stage.classList.toggle('paused', paused);
+      }
+      function right() {
+        if (locked) return; locked = true; stopTimer();
+        var p = T.points(item.hard, attempt);
+        score[team] += p; paintScore(team);
+        H3A.sfx.correct();
+        H3A.ui.clear(msg); msg.className = 'team-msg ok';
+        var t = '答對了！' + NAME[team] + ' 加 ' + fmt(p) + ' 分';
+        msg.appendChild(h('p', {}, '🎉 ' + t));
+        H3A.tts.speak(t);
+        nextBtn();
+      }
+      function wrong(timeUp) {
+        if (locked) return; locked = true; stopTimer();
+        H3A.sfx.wrong();
+        H3A.ui.clear(msg); msg.className = 'team-msg bad';
+        if (attempt === 1) {
+          var t = (timeUp ? '時間到！' : '再想想！') + '換一位同學再試一次';
+          msg.appendChild(h('p', {}, '🔁 ' + t));
+          msg.appendChild(h('button', { type: 'button', class: 'btn-primary team-retry', onclick: function () {
+            attempt = 2; locked = false; H3A.ui.clear(msg); msg.className = 'team-msg';
+            Array.prototype.forEach.call(body.querySelectorAll('.team-opt'), function (b) { b.disabled = b.classList.contains('no'); });
+            startTimer();
+          } }, '🙋 換人再試（答對拿一半分）'));
+          H3A.tts.speak(t);
+          return;
+        }
+        var ans = answerText();
+        msg.appendChild(h('p', { class: 'team-answer' }, '💡 正確答案：' + ans, H3A.ui.speaker(ans, null)));
+        H3A.tts.speak('正確答案是：' + ans);
+        Array.prototype.forEach.call(body.querySelectorAll('.team-opt'), function (b, i) { b.disabled = true; if (i === q.answer) b.classList.add('yes'); });
+        nextBtn();
+      }
+      function answerText() {
+        if (item.kind === 'speak') return q.model;
+        var o = q.options[q.answer];
+        return (o && (o.say || o.text)) || '';
+      }
+      function nextBtn() {
+        msg.appendChild(h('button', { type: 'button', class: 'btn-primary team-next', onclick: function () { idx++; show(); } }, idx + 1 < list.length ? '下一題 ▶' : '看結果 ▶'));
+      }
+
+      if (item.kind === 'speak') {
+        body.appendChild(h('div', { class: 'prompt' + (q.img ? ' with-img' : '') },
+          q.img ? h('div', { class: 'prompt-img' }, H3A.ui.picture(ctx.lessonId, q.img, '')) : null,
+          h('h2', {}, q.prompt), H3A.ui.speaker(q.prompt, null)));
+        if (q.front) body.appendChild(h('p', { class: 'team-front' }, q.front + '……', H3A.ui.speaker(q.front, null)));
+        var model = h('p', { class: 'team-model', hidden: true }, '參考說法：' + q.model);
+        body.appendChild(h('div', { class: 'team-judge' },
+          h('button', { type: 'button', class: 'btn-primary team-ok', onclick: function () { if (!paused) right(); } }, '✅ 答對'),
+          h('button', { type: 'button', class: 'btn-secondary team-no', onclick: function () { if (!paused) wrong(false); } }, '❌ 再想想'),
+          h('button', { type: 'button', class: 'btn-secondary small-btn', onclick: function () { model.hidden = !model.hidden; } }, '👀 參考說法')), model);
+      } else {
+        body.appendChild(h('div', { class: 'prompt' + (q.img ? ' with-img' : '') },
+          q.img ? h('div', { class: 'prompt-img' }, H3A.ui.picture(ctx.lessonId, q.img, '')) : null,
+          h('h2', {}, H3A.ui.blanks ? H3A.ui.blanks(q.prompt) : q.prompt), H3A.ui.speaker(q.prompt, q.say)));
+        var opts = h('div', { class: 'team-opts' + (q.list ? ' list' : '') });
+        q.options.forEach(function (o, i) {
+          opts.appendChild(h('button', { type: 'button', class: 'team-opt', 'data-i': i, 'data-ok': i === q.answer ? '1' : null, onclick: function (e) {
+            if (locked || paused) return;
+            if (i === q.answer) { e.currentTarget.classList.add('yes'); right(); }
+            else { e.currentTarget.classList.add('no'); wrong(false); }
+          } }, o.text));
+        });
+        body.appendChild(opts);
+      }
+      startTimer();
+    }
+    function finish() {
+      stopTimer();
+      main.classList.remove('turn-red', 'turn-blue');
+      H3A.ui.clear(stage);
+      var win = score.red > score.blue ? 'red' : score.blue > score.red ? 'blue' : null;
+      var say = win ? DOT[win] + ' ' + NAME[win] + '贏了！' : '平手！兩隊都很棒！';
+      var got = {};
+      ['red', 'blue'].forEach(function (t) {
+        var f = T.teamFood(score[t], !win || win === t);
+        Object.keys(f).forEach(function (k) { got[k] = (got[k] || 0) + f[k]; });
+      });
+      if (H3A.petsUi && H3A.petsUi.teamReward) H3A.petsUi.teamReward(ctx.lessonId, got);
+      stage.appendChild(h('div', { class: 'result team-end' },
+        h('h2', { class: 'team-winner' }, '🏆 ' + say, H3A.ui.speaker(say.replace(/[🔴🔵]/g, ''), null)),
+        h('p', { class: 'team-final' }, '🔴 紅隊 ' + fmt(score.red) + ' 分　：　藍隊 ' + fmt(score.blue) + ' 分 🔵'),
+        H3A.petsUi ? h('div', { class: 'pet-food' }, h('span', {}, '全班的恐龍得到：'), H3A.petsUi.gotLine(got),
+          h('button', { type: 'button', class: 'btn-secondary pet-go', onclick: function () { ctx.go('#/pets/' + ctx.lessonId); } }, '🦕 去餵恐龍')) : null,
+        h('div', { class: 'result-actions' },
+          h('button', { type: 'button', class: 'btn-primary team-again', onclick: function () { ctx.rerender(); } }, '🔁 再比一場'),
+          h('button', { type: 'button', class: 'btn-secondary', onclick: function () { ctx.go('#/' + ctx.lessonId); } }, '回到課程'))));
+      H3A.sfx.correct();
+      H3A.tts.speak(say.replace(/[🔴🔵]/g, '') + '全班的恐龍都得到食物了！');
+    }
+    show();
+  }
+
+  H3A.pages.team = function (main, ctx) {
+    main.classList.add('team-page');
+    setup(main, ctx, function (split) {
+      H3A.ui.clear(main);
+      main.appendChild(h('p', { class: 'notice' }, '準備題目中…'));
+      /* 後台連不上也照常比賽：全部從這一課隨機出題 */
+      var got = H3A.api.call('classStats', { lesson: ctx.lessonId }).then(function (res) { return res && res.stats || {}; }, function () { return {}; });
+      var wait = new Promise(function (r) { setTimeout(function () { r({}); }, 6000); });
+      Promise.race([got, wait]).then(function (stats) {
+        H3A.ui.clear(main);
+        var list = buildQuestions(ctx, stats);
+        if (list.length < 2) { main.appendChild(h('p', { class: 'notice' }, '這一課的題目還不夠，沒辦法比賽。')); return; }
+        play(main, ctx, split, list);
+      });
+    });
+  };
+})(this);
