@@ -283,7 +283,34 @@ test('teacher sends a sentence back: home badge, redo section, retry from redo p
   await s.click(`.fb-card[data-id="${id}"] >> text=🎤 再說一次`);
   await s.waitForSelector('.mic-btn');
   assert.match(s.url(), /retry=pt-zy-w1/);
+  /* 重說送出、也看過批改了：首頁的「老師已批改」「要修改」都消失（老師要求） */
+  await say(s, '只要下雨，我就可以穿雨鞋');
+  await s.waitForSelector('.feedback.ok >> text=等老師批改');
+  await nextQ(s);
+  await s.waitForSelector('text=已經重新送出');
+  await s.evaluate(() => { location.hash = '#/'; });
+  await s.waitForSelector('.lesson-card[data-lesson="L06"]'); await s.waitForTimeout(800);
+  assert.equal(await s.$$eval('.lesson-card[data-lesson="L06"] .fb-badge', x => x.length), 0);
+  await s.click('.lesson-card[data-lesson="L06"]');
+  await s.waitForSelector('.fb-banner'); await s.waitForTimeout(300);
+  assert.equal(await s.$('.redo-section'), null);
   assert.deepEqual(s.errors, []); assert.deepEqual(t.errors, []);
+});
+
+test('student says several times and picks which sentence to send', async () => {
+  const p = await page(); await p.goto(BASE + '#/L06/pattern?s=bear&retry=pt-zy-w1');
+  for (const t of ['只要下雨，我就很開心', '只要放假，我就去公園玩']) {
+    await p.evaluate(x => window.__sayNext.push(x), t);
+    await p.click('.mic-btn');
+    await p.waitForFunction(x => document.querySelector('.said-take.picked') && document.querySelector('.said-take.picked').textContent.includes(x), t);
+  }
+  assert.equal(await p.$$eval('.said-take', x => x.length), 2);
+  assert.match(await p.textContent('.said-box'), /你說了 2 次/);
+  await p.click('.said-take:first-child .take-pick');
+  await p.click('.speak-actions >> text=送出選的這一句');
+  await p.waitForSelector('.feedback.ok');
+  assert.equal(speechFor('pt-zy-w1').at(-1).said, '只要下雨，我就很開心');
+  assert.deepEqual(p.errors, []);
 });
 
 test('after teacher demo, a stuck student can send to teacher or ask for typing', async () => {

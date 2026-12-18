@@ -49,6 +49,7 @@
   function retrySpeak(main, ctx, q) {
     H3A.ui.runQuestions(main, ctx, { questions: [q], mode: 'practice', onDone: function () {
       H3A.ui.clear(main);
+      if (H3A.feedback && H3A.feedback.markRedone) H3A.feedback.markRedone(ctx.student, q.id);
       var msg = '已經重新送出，等老師再批改一次。';
       /* 訂正老師退回的句子：給稀有的黃金果實（老師要求） */
       var got = H3A.petsUi ? H3A.petsUi.redoReward(ctx.student || 'guest', ctx.lessonId, q.id) : {};

@@ -1515,3 +1515,9 @@ html.zhuyin .zy-only { display: inline-block; font-size: 2em; line-height: 1; ve
 .pet-sync.ok { color: #2E7D4F; }
 .pet-sync.fail { color: #B3541E; }
 .friend-reload { margin-top: 10px; }
+/* 說說看：說了好幾次，列出每一句讓學生選要送出哪一句（老師要求） */
+.said-takes { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; width: 100%; }
+.said-take { display: flex; align-items: center; gap: 6px; }
+.take-pick { flex: 1; display: flex; align-items: center; gap: 8px; text-align: left; font: inherit; background: #fff; border: 2px solid #e6dccf; border-radius: 12px; padding: 6px 10px; cursor: pointer; color: inherit; }
+.said-take.picked .take-pick { border-color: var(--brand); background: #fff6ea; }
+.take-mark { font-size: .8em; }

@@ -126,10 +126,11 @@
       if (finished) return;
       if (rec) { try { rec.stop(); } catch (e) {} return; }
       H3A.tts.stop();
-      H3A.ui.clear(status); said.hidden = true; actions.hidden = true;
+      H3A.ui.clear(status); actions.hidden = true;
       setListening(true);
       rec = listen(function (t) { rec = null; setListening(false); showSaid(t); }, function (why) {
         rec = null; setListening(false);
+        if (takes.length) actions.hidden = false;
         if (why === 'no-speech' || why === 'aborted') { status.textContent = '我沒聽到，請再按 🎤 說一次'; H3A.tts.speak(status.textContent); return; }
         if (TYPE_ERRORS.indexOf(why) >= 0 || why === 'unsupported') useTyping();
         else status.textContent = '我沒聽清楚，請再按 🎤 說一次';
@@ -143,17 +144,30 @@
         h('button', { type: 'button', class: 'btn-primary', onclick: function () { if (area.value.trim()) submit(area.value.trim()); } }, '✅ 送出'));
       box.insertBefore(typing, status);
     }
+    /* 說了好幾次：每一次說的句子都列出來，讓學生自己選要送出哪一句（老師要求） */
+    var takes = [], pick = -1, MAX_TAKES = 5;
     function showSaid(t) {
-      lastText = t;
+      if (takes.indexOf(t) < 0) { takes.push(t); if (takes.length > MAX_TAKES) takes.shift(); }
+      pick = takes.indexOf(t); lastText = t;
+      renderTakes();
+      H3A.tts.speak((q.front || '') + t);
+    }
+    function renderTakes() {
       box.classList.add('has-said');
       H3A.ui.clear(said); said.hidden = false;
-      said.appendChild(h('span', { class: 'said-label' }, '你說的是：'));
-      said.appendChild(h('strong', {}, (q.front || '') + t));
-      said.appendChild(H3A.ui.speaker((q.front || '') + t, null));
+      said.appendChild(h('span', { class: 'said-label' }, takes.length > 1 ? '你說了 ' + takes.length + ' 次，選一句要送出的：' : '你說的是：'));
+      var list = h('div', { class: 'said-takes' });
+      takes.forEach(function (x, i) {
+        var full = (q.front || '') + x;
+        list.appendChild(h('div', { class: 'said-take' + (i === pick ? ' picked' : '') },
+          h('button', { type: 'button', class: 'take-pick', 'aria-pressed': i === pick ? 'true' : 'false', onclick: function () { pick = i; lastText = x; renderTakes(); } },
+            h('span', { class: 'take-mark', 'aria-hidden': 'true' }, i === pick ? '✅' : '⬜'), h('strong', {}, full)),
+          H3A.ui.speaker(full, null)));
+      });
+      said.appendChild(list);
       H3A.ui.clear(actions); actions.hidden = false;
-      actions.appendChild(h('button', { type: 'button', class: 'btn-primary', onclick: function () { submit(lastText); } }, '✅ 送出'));
+      actions.appendChild(h('button', { type: 'button', class: 'btn-primary', onclick: function () { submit(lastText); } }, takes.length > 1 ? '✅ 送出選的這一句' : '✅ 送出'));
       actions.appendChild(h('button', { type: 'button', class: 'btn-secondary', onclick: toggle }, '🔁 再說一次'));
-      H3A.tts.speak((q.front || '') + t);
     }
     function showEscape(text) {
       var old = box.querySelector('.speak-escape'); if (old) old.remove();

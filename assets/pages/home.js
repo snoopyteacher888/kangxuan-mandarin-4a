@@ -24,7 +24,8 @@
       Object.keys(sum).forEach(function (id) {
         var card = grid.querySelector('[data-lesson="' + id + '"]');
         if (!card || card.disabled) return;
-        card.appendChild(h('span', { class: 'fb-badge' + (sum[id].unseen ? ' new' : '') }, '👩‍🏫 老師已批改'));
+        /* 看過老師的批改、要修改的也都重說了，「老師已批改」就消失（老師要求） */
+        if (sum[id].unseen) card.appendChild(h('span', { class: 'fb-badge new' }, '👩‍🏫 老師已批改'));
         if (sum[id].redo) card.appendChild(h('span', { class: 'fb-badge redo' }, '✏️ ' + sum[id].redo + ' 句要修改'));
       });
     });
