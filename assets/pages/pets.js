@@ -207,7 +207,7 @@
       st === 'child' ? '再長 ' + left + ' 點變成少年' : st === 'teen' ? '再長 ' + left + ' 點就成熟了' : '成熟了！';
     var bar = h('div', { class: 'pet-bar', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(P.GROWN), 'aria-valuenow': String(fed) },
       h('span', { style: 'width:' + (fed * 100 / P.GROWN) + '%' }));
-    var btn = st === 'adult' ? h('span', { class: 'pet-done' }, pic.querySelector('canvas') ? '點成龍噴火' : '⭐ 成熟了') :
+    var btn = st === 'adult' ? h('span', { class: 'pet-done' }, pic.querySelector('canvas') ? '點成龍聽吼聲、看噴火' : '⭐ 成熟了') :
       h('button', { type: 'button', class: 'btn-primary pet-feed', disabled: P.canFeed(s, slot, kind) ? null : 'disabled', onclick: function (ev) {
         if (busy) return; busy = true;
         var sec = ev.currentTarget.closest('.pet-lesson'), from = sec && sec.querySelector('.food-chip.on .food');
@@ -360,7 +360,7 @@
     var name = st === 'egg' ? (sp ? '閃閃發光的蛋' : '恐龍蛋') : (sp ? '星耀' : '') + d.name + (st === 'adult' ? '' : '（' + STAGE_NAME[st] + '）');
     return h('div', { class: 'pet-card view' }, pic, h('div', { class: 'pet-name' }, name),
       h('div', { class: 'pet-bar' }, h('span', { style: 'width:' + (fed * 100 / P.GROWN) + '%' })),
-      h('div', { class: 'pet-hint' }, st === 'adult' ? pic.querySelector('canvas') ? '點成龍噴火' : '⭐ 成熟了' : fed + ' / ' + P.GROWN));
+      h('div', { class: 'pet-hint' }, st === 'adult' ? pic.querySelector('canvas') ? '點成龍聽吼聲、看噴火' : '⭐ 成熟了' : fed + ' / ' + P.GROWN));
   }
   function friendView(who, all, lessons, onClose) {
     var me = H3A.session.studentInfo(who) || { emoji: '🙂', name: who };
@@ -416,7 +416,7 @@
     var total = lessons.length * P.PER_LESSON, grown = P.grownCount(load(student));
     main.appendChild(h('div', { class: 'pet-top' },
       h('p', {}, '做完關卡可以拿到那一課的食物，答對越多拿越多：簡單的關卡給葉子（+1），難的關卡給莓果（+3），錯題複習、朗讀課文、訂正老師退回的句子給稀有的黃金果實（+5），一關全部第一次就答對給肉排（+2，每天都能拿），還有機會掉特殊精華，餵蛋會孵出星耀恐龍！重複練習也能再拿到食物喔。'),
-      h('p', {}, '孵化後可左右拖曳恐龍，旋轉看全身。長到 10 點蛋會孵出來，之後每 10 點長大一次：寶寶 → 幼年 → 少年，長到 ' + P.GROWN + ' 點就是成熟的恐龍。'),
+      h('p', {}, '點一下恐龍聽叫聲，左右拖曳可以旋轉看全身。長到 10 點蛋會孵出來，之後每 10 點長大一次：寶寶 → 幼年 → 少年，長到 ' + P.GROWN + ' 點就是成熟的恐龍。'),
       h('p', { class: 'pet-count' }, '🏅 已經養大 ' + grown + ' / ' + total + ' 隻恐龍'),
       syncable(student) && student !== 'class' ? h('p', { class: 'pet-sync', 'data-student': student }) : null));
     if (syncable(student) && student !== 'class') {

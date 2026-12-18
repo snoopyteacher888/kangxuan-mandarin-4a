@@ -67,6 +67,16 @@ function frame(ms){
  }
  if(live)start()
 }
+// Share a single voice across cards so repeated taps cannot stack sounds.
+const voiceBase=new URL('.',document.currentScript?.src || new URL('assets/',document.baseURI))
+let voice
+function callDragon(fed){
+ const stage=fed>=40?'adult':fed>=30?'teen':'baby'
+ if(!voice)voice=new Audio()
+ voice.pause()
+ voice.src=new URL('dino-'+stage+'.mp3',voiceBase).href
+ voice.play().catch(()=>{})
+}
 function mount(box,d,fed,sp=false){
  if(fed<10){box.innerHTML=egg(d,fed,sp);return}
  const canvas=document.createElement('canvas')
@@ -83,6 +93,13 @@ function mount(box,d,fed,sp=false){
  }catch(e){renderer=false}
  if(!renderer){
  box.innerHTML=flat(d,sp,fed)
+ if(box.matches('.pet-pic,.viewer')){
+ const icon=box.firstElementChild
+ icon.setAttribute('role','button');icon.setAttribute('tabindex','0')
+ icon.setAttribute('aria-label',d.name+'，聽叫聲')
+ icon.onclick=()=>callDragon(fed)
+ icon.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();if(!e.repeat)callDragon(fed)}}
+ }
  return
  }
  const a={canvas,d,fed,sp,static:tiny,dirty:true,yaw:.62,pitch:0}
@@ -92,19 +109,19 @@ function mount(box,d,fed,sp=false){
  canvas.setAttribute('aria-label',d.name+'，左右鍵旋轉')
  canvas.style.touchAction='none';canvas.style.cursor='grab'
  let last,origin
- function breathe(){
- if(!adult||performance.now()<a.until)return
- a.until=performance.now()+1550
+ function respond(){
+ if(performance.now()<a.until)return
+ a.until=performance.now()+(adult?1550:fed<30?820:1070)
  a.dirty=true;start()
+ callDragon(fed)
  }
- if(adult){
- canvas.title+='，點一下噴火'
- canvas.setAttribute('aria-label',d.name+'，左右鍵旋轉，按空白鍵或 Enter 噴火')
+ const action=adult?'聽叫聲並噴火':'聽叫聲'
+ canvas.title+='，點一下'+action
+ canvas.setAttribute('aria-label',d.name+'，左右鍵旋轉，按空白鍵或 Enter '+action)
  canvas.onpointerup=e=>{
- if(origin&&last&&Math.hypot(e.clientX-origin[0],e.clientY-origin[1])<6)breathe()
+ if(origin&&last&&Math.hypot(e.clientX-origin[0],e.clientY-origin[1])<6)respond()
  }
- }
-  canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);origin=last=[e.clientX,e.clientY]}
+ canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);origin=last=[e.clientX,e.clientY]}
  canvas.onpointermove=e=>{if(last){
  if(origin&&Math.hypot(e.clientX-origin[0],e.clientY-origin[1])>=6)origin=null
  a.yaw+=(e.clientX-last[0])*Math.PI*2/canvas.getBoundingClientRect().width
@@ -113,7 +130,7 @@ function mount(box,d,fed,sp=false){
  }}
  canvas.onlostpointercapture=()=>last=null
  canvas.onkeydown=e=>{
- if(adult&&(e.key===' '||e.key==='Enter')){e.preventDefault();if(!e.repeat)breathe()}
+ if(e.key===' '||e.key==='Enter'){e.preventDefault();if(!e.repeat)respond()}
  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){a.yaw+=e.key==='ArrowLeft'?-.25:.25;a.dirty=true;start()}}
  canvas.ondblclick=()=>{a.yaw=.62;a.pitch=0;a.dirty=true;start()}
  }
@@ -298,12 +315,16 @@ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
 function draw(ms){
  const {pitch,yaw}=a,t=reduced?0:ms*.001+d.index*.34
  // Turn the snout toward the viewer and leave room for the flame.
- const u=a.until?1-(a.until-ms)/1550:0
+ const calling=fed<40&&a.until&&!reduced
+ const elapsed=calling?(fed<30?820:1070)+ms-a.until:0
+ const split=fed<30?320:230
+ const open=calling?Math.sin(Math.PI*(elapsed<split?elapsed/split:(elapsed-split)/(fed<30?500:840))):0
+ const u=fed>=40&&a.until?1-(a.until-ms)/1550:0
  const pose=reduced?0:Math.max(0,Math.min(1,u*5,(1-u)*5))
  const side=Math.cos(yaw)<0?-1:1,target=side>0?.68:Math.PI-.68
  pivot.rotation.y=yaw+pose*Math.atan2(Math.sin(target-yaw),Math.cos(target-yaw))
  pivot.position.x=.74*pose*side
- jaw.position.y=-.54-.24*pose
+ jaw.position.y=-.54-.24*pose-.19*open
  cam.position.set(0,1.93+16*Math.sin(.13+pitch),16*Math.cos(.13+pitch));cam.lookAt(0,1.93,0)
  body.position.x=-.17*k
  head.position.set(-.78-.39*k,3.06-.24*k+.052*Math.sin(t*2),0)
