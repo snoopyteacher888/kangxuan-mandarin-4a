@@ -90,20 +90,65 @@
     paint();
   }
 
+  /* ---------- 拔河的恐龍、贏了天上掉食物 ---------- */
+  /* 圖片：images/team/red-pull.png 這種（Codex 畫，見 docs/codex-team.md）；還沒畫好先用表情符號 */
+  function puller(team, pose) {
+    var box = h('span', { class: 'tug-puller ' + team + ' pose-' + pose });
+    var img = h('img', { class: 'tug-pic', alt: '', src: 'images/team/' + team + '-' + pose + '.png' });
+    img.addEventListener('error', function () { img.remove(); box.appendChild(h('span', { class: 'tug-emoji', 'aria-hidden': 'true' }, team === 'red' ? '🦖' : '🦕')); });
+    box.appendChild(img);
+    return box;
+  }
+  /* 贏的那一隊那一半畫面，天上掉下果實、精華、糧食（平手就整個畫面都掉） */
+  function rain(win, got) {
+    var layer = h('div', { class: 'food-rain' + (win ? ' ' + win : ''), 'aria-hidden': 'true' });
+    var kinds = ['berry', 'gold', 'leaf', 'meat', 'potion'];
+    for (var i = 0; i < 28; i++) {
+      var k = i < 6 && got.gold ? 'gold' : kinds[i % kinds.length];
+      var piece = H3A.petsUi ? H3A.petsUi.foodIcon(k) : h('span', {}, '🍓');
+      piece.classList.add('rain-piece');
+      piece.style.left = (4 + Math.random() * 88) + '%';
+      piece.style.animationDelay = (Math.random() * 2.6).toFixed(2) + 's';
+      piece.style.animationDuration = (2.4 + Math.random() * 1.6).toFixed(2) + 's';
+      piece.style.setProperty('--spin', (Math.random() < 0.5 ? -1 : 1) * (180 + Math.random() * 360) + 'deg');
+      piece.style.setProperty('--size', (40 + Math.random() * 32).toFixed(0) + 'px');
+      layer.appendChild(piece);
+    }
+    return layer;
+  }
+
   /* ---------- 比賽 ---------- */
   function play(main, ctx, split, list) {
     var score = { red: 0, blue: 0 }, idx = 0, timer = null, left = 0, paused = false;
-    var board = h('div', { class: 'team-board' },
-      h('span', { class: 'team-score red' }, '🔴 紅隊 ', h('b', { class: 'score-red' }, '0'), ' 分'),
-      h('span', { class: 'team-count' }),
-      h('span', { class: 'team-score blue' }, '藍隊 ', h('b', { class: 'score-blue' }, '0'), ' 分 🔵'));
+    /* 上面是拔河：兩隊的恐龍拉一條繩子，分數多的那一隊把繩子拉過去（老師要求） */
+    var pullers = { red: puller('red', 'pull'), blue: puller('blue', 'pull') };
+    var knot = h('span', { class: 'tug-knot', 'aria-hidden': 'true' }, '🚩');
+    var board = h('div', { class: 'team-board tug' },
+      h('div', { class: 'tug-end red' }, pullers.red, h('span', { class: 'team-score red' }, '紅隊 ', h('b', { class: 'score-red' }, '0'), ' 分')),
+      h('div', { class: 'tug-mid' }, h('span', { class: 'team-count' }),
+        h('div', { class: 'tug-rope' }, h('span', { class: 'tug-line', 'aria-hidden': 'true' }), knot, h('span', { class: 'tug-center', 'aria-hidden': 'true' }))),
+      h('div', { class: 'tug-end blue' }, h('span', { class: 'team-score blue' }, '藍隊 ', h('b', { class: 'score-blue' }, '0'), ' 分'), pullers.blue));
+    /* 下面左右兩個畫面：紅隊、藍隊。輪到的那一隊亮，另一隊淡淡的 */
+    var sides = {}, bodies = {};
+    ['red', 'blue'].forEach(function (t) {
+      bodies[t] = h('div', { class: 'team-side-body' });
+      sides[t] = h('section', { class: 'team-side ' + t, 'data-team': t }, h('h3', { class: 'team-side-head' }, DOT[t] + ' ' + NAME[t]), bodies[t]);
+    });
     var stage = h('div', { class: 'team-stage' });
-    main.appendChild(board); main.appendChild(stage);
+    var sideRow = h('div', { class: 'team-sides' }, sides.red, sides.blue);
+    main.appendChild(board); main.appendChild(sideRow);
     function fmt(n) { return String(Math.round(n * 10) / 10); }
     function paintScore(team) {
       board.querySelector('.score-red').textContent = fmt(score.red);
       board.querySelector('.score-blue').textContent = fmt(score.blue);
-      if (team) { var el = board.querySelector('.team-score.' + team); el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
+      /* 繩子：藍隊多幾分就往右、紅隊多就往左（最多拉到快到底） */
+      var pos = Math.max(-1, Math.min(1, (score.blue - score.red) / 6));
+      board.style.setProperty('--pos', pos);
+      if (team) {
+        var el = board.querySelector('.team-score.' + team); el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
+        var pl = pullers[team]; pl.classList.remove('tugging'); void pl.offsetWidth; pl.classList.add('tugging');
+        board.classList.remove('jerk-red', 'jerk-blue'); void board.offsetWidth; board.classList.add('jerk-' + team);
+      }
     }
     function stopTimer() { clearInterval(timer); timer = null; }
     function show() {
@@ -112,6 +157,12 @@
       var item = list[idx], q = item.q, team = T.teamOf(idx), attempt = 1, locked = false;
       board.querySelector('.team-count').textContent = '第 ' + (idx + 1) + '／' + list.length + ' 題';
       main.classList.remove('turn-red', 'turn-blue'); main.classList.add('turn-' + team);
+      var other = team === 'red' ? 'blue' : 'red';
+      sides[team].classList.add('active'); sides[team].classList.remove('idle');
+      sides[other].classList.add('idle'); sides[other].classList.remove('active');
+      H3A.ui.clear(bodies[other]);
+      bodies[other].appendChild(h('div', { class: 'team-wait' }, h('p', {}, '⏳ 下一題換' + NAME[other] + '！'), h('p', { class: 'team-wait-tip' }, '先安靜想一想，等一下派誰上台？')));
+      H3A.ui.clear(bodies[team]); bodies[team].appendChild(stage);
       H3A.ui.clear(stage);
       var timerEl = h('b', { class: 'team-timer' }), pauseBtn = h('button', { type: 'button', class: 'btn-secondary team-pause', onclick: togglePause }, '⏸ 暫停');
       stage.appendChild(h('div', { class: 'team-turn', 'data-team': team },
@@ -210,8 +261,12 @@
     function finish() {
       stopTimer();
       main.classList.remove('turn-red', 'turn-blue');
+      sideRow.remove();
+      main.appendChild(stage);
       H3A.ui.clear(stage);
       var win = score.red > score.blue ? 'red' : score.blue > score.red ? 'blue' : null;
+      ['red', 'blue'].forEach(function (t) { if (!win || win === t) { var w = puller(t, 'win'); pullers[t].replaceWith(w); pullers[t] = w; } });
+      board.classList.add('done', win ? 'won-' + win : 'won-tie');
       var say = win ? DOT[win] + ' ' + NAME[win] + '贏了！' : '平手！兩隊都很棒！';
       var got = {};
       ['red', 'blue'].forEach(function (t) {
@@ -229,6 +284,7 @@
           h('button', { type: 'button', class: 'btn-secondary', onclick: function () { ctx.go('#/' + ctx.lessonId); } }, '回到課程'))));
       H3A.sfx.correct();
       H3A.tts.speak(say.replace(/[🔴🔵]/g, '') + '全班的恐龍都得到食物了！');
+      main.appendChild(rain(win, got));
     }
     show();
   }

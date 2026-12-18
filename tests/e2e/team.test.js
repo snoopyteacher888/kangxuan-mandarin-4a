@@ -64,6 +64,9 @@ test('two teams play: hard question, half points on retry, pause, dino food at t
     const qid = await p.$eval('.team-q', e => e.dataset.qid), kind = await p.$eval('.team-q', e => e.dataset.kind);
     seen.push({ qid, hard: !!(await p.$('.team-hard')) });
     assert.equal(await p.$eval('.team-turn', e => e.dataset.team), i % 2 ? 'blue' : 'red');
+    /* 左右兩個畫面：輪到的亮、另一隊淡 */
+    const on = i % 2 ? 'blue' : 'red', off = i % 2 ? 'red' : 'blue';
+    assert.ok(await p.$(`.team-side.${on}.active .team-q`)); assert.ok(await p.$(`.team-side.${off}.idle .team-wait`));
     const right = () => kind === 'speak' ? p.click('.team-ok') : p.click('.team-opt[data-ok="1"]');
     const wrongAns = () => kind === 'speak' ? p.click('.team-no') : p.click('.team-opt:not([data-ok])');
     if (i === 1) {
@@ -89,6 +92,8 @@ test('two teams play: hard question, half points on retry, pause, dino food at t
   assert.equal(new Set(seen.map(x => x.qid)).size, 10);
   assert.ok(seen.find(x => x.qid === hardId).hard, '全班常錯的題是難題');
   await p.waitForSelector('.team-winner');
+  assert.ok((await p.$$('.food-rain .rain-piece')).length > 10, 'food rain');
+  assert.ok(await p.$('.team-board.done'));
   const inv1 = await p.evaluate(() => { const s = H3A.pets.lessonState(H3A.petsUi.load('class'), 'L01'); return Object.values(s.inv).reduce((a, b) => a + b, 0); });
   assert.ok(inv1 > inv0, '全班恐龍得到食物');
   assert.equal(submits(), before, '比賽不送成績');
