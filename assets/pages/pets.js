@@ -279,8 +279,13 @@
     '再做一關，我想吃莓果！', '我想快快長大！', '讀書好好玩！', '你是我最好的朋友！',
     '答錯沒關係，再試一次就會了！', '吼～我是勇敢的恐龍！', '錯題複習可以拿到黃金果實喔！'];
   var SAY_BABY = ['我還小，要多吃一點！', '蛋殼好舒服喔！'];
-  /* 恐龍說話的聲音（老師要求：小男孩的聲音）：男聲把音調調高，越小越高；這台電腦沒有男聲就用 lowPitch（預設語音稍微調一下） */
-  var DINO_VOICE = { baby: { male: true, pitch: 1.7, lowPitch: 1.2, rate: 1 }, child: { male: true, pitch: 1.6, lowPitch: 1.1, rate: 0.98 }, teen: { male: true, pitch: 1.45, lowPitch: 1, rate: 0.95 }, adult: { male: true, pitch: 1.3, lowPitch: 0.9, rate: 0.92 } };
+  /* 恐龍說話的聲音（老師要求：像小男孩）：越小音調越高。老師在學習樂園的試聽頁（voice/）挑過的話，
+     就用挑的那個（同一個網址的各年級網站都讀得到，只影響那一台電腦） */
+  var DINO_VOICE = { baby: { pitch: 1.7, rate: 1 }, child: { pitch: 1.6, rate: 0.98 }, teen: { pitch: 1.5, rate: 0.95 }, adult: { pitch: 1.4, rate: 0.95 } };
+  function dinoVoice(stage) {
+    try { var c = JSON.parse(root.localStorage.getItem('sedu:dinoVoice')); if (c && c.pitch) return c; } catch (e) {}
+    return DINO_VOICE[stage] || DINO_VOICE.teen;
+  }
   var lastSay = -1;
   /* 孵出來的恐龍一直都在畫面上，整個畫面上下左右慢慢走（老師要求：不要只在同一邊、出現的頻率要高）。
      lessonId 給了：只有這一課的；沒給（首頁）：每一課孵出來的都算，最多 8 隻 */
@@ -317,7 +322,7 @@
         btn.classList.toggle('say-left', w.x > innerWidth / 2);
         clearTimeout(w.timer); clearTimeout(w.talkTimer);
         w.talkTimer = setTimeout(function () { btn.classList.remove('talk'); w.talking = false; next(400); }, 3200);
-        H3A.tts.speak(list2[k], null, DINO_VOICE[x.st] || DINO_VOICE.teen);
+        H3A.tts.speak(list2[k], null, dinoVoice(x.st));
       } }, h('span', { class: 'roam-body' }, pic), bubble);
       w.btn = btn;
       function size() { var r = btn.getBoundingClientRect(); return [r.width || 96, r.height || 80]; }

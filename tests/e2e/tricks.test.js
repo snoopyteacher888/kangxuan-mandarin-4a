@@ -68,3 +68,15 @@ test('tapping a roaming dino makes it do a trick and talk', async () => {
   await p.waitForTimeout(300);
   assert.deepEqual(errs, []);
 });
+
+test('dino uses the voice the teacher picked on the try-out page', async () => {
+  const { p, errs } = await open();
+  await p.evaluate(() => { const all = {}; const s = H3A.pets.lessonState(all, 'L01'); s.fed = [45, 0, 0]; all.L01 = s; H3A.store.set('pets.bear', all); });
+  await p.addInitScript(() => { window.__u = []; window.speechSynthesis.speak = u => { window.__u.push({ pitch: u.pitch, rate: u.rate }); setTimeout(() => u.onend && u.onend(), 5); }; });
+  await p.reload(); await p.waitForSelector('.roam-dino');
+  const last = async () => { await p.evaluate(() => { window.__u = []; }); await p.$eval('.roam-dino', b => b.click()); await p.waitForFunction(() => window.__u.length); return p.evaluate(() => window.__u[0]); };
+  assert.equal((await last()).pitch, 1.4, '沒選過：用預設（成龍 1.4）');
+  await p.evaluate(() => localStorage.setItem('sedu:dinoVoice', JSON.stringify({ voice: 'M', pitch: 1.15, rate: 1.1 })));
+  assert.deepEqual(await last(), { pitch: 1.15, rate: 1.1 });
+  assert.deepEqual(errs, []);
+});
