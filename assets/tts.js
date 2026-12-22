@@ -94,6 +94,12 @@
     var zh = list.filter(isChinese);
     return zh.length ? zh[0] : null;
   }
+  /* 男生的中文語音（老師要求：恐龍用男聲）。瀏覽器不告訴性別，只能看名字；台灣的優先 */
+  var MALE = /zhiwei|yunjhe|kangkang|yunxi|yunyang|yunjian|eddy|reed|rocko|grandpa|\bmale\b|男/i;
+  function pickMale(voices) {
+    var list = (voices || []).filter(function (v) { return isChinese(v) && MALE.test(v.name || ''); });
+    return list.filter(isTaiwan)[0] || list[0] || null;
+  }
   function make(synth, Utterance) {
     var token = 0;
     function voice() { return synth ? pickVoice(synth.getVoices()) : null; }
@@ -107,7 +113,7 @@
       clearTimeout(pendingTimer);
       pendingTimer = setTimeout(function () { if (pending) speak(''); }, 400);
     }
-    /* opts：{ pitch, rate }（恐龍說話用，聽起來比較可愛） */
+    /* opts：{ pitch, rate, male, lowPitch }（恐龍說話用）。male：用男聲；這台沒有男聲就用 lowPitch 把聲音壓低 */
     function speak(text, say, opts) {
       var pre = pending;
       stop();
@@ -117,7 +123,11 @@
       var parts = (pre ? chunks(clean(pre)) : []).concat(main ? chunks(clean(main)) : []);
       if (!parts.length) return Promise.resolve(true);
       return new Promise(function (resolve) {
-        var v = voice();
+        var v = voice(), pitch = opts && opts.pitch;
+        if (opts && opts.male) {
+          var boy = pickMale(synth.getVoices());
+          if (boy) v = boy; else pitch = opts.lowPitch;
+        }
         function next(i) {
           if (my !== token) return resolve(false);
           if (i >= parts.length) return resolve(true);
@@ -125,7 +135,7 @@
           if (v) u.voice = v;
           u.lang = v ? v.lang : 'zh-TW';
           u.rate = (opts && opts.rate) || 0.9;
-          if (opts && opts.pitch) u.pitch = opts.pitch;
+          if (pitch) u.pitch = pitch;
           u.onend = function () { next(i + 1); };
           u.onerror = function () { next(i + 1); };
           try { synth.speak(u); } catch (e) { resolve(false); }

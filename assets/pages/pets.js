@@ -279,8 +279,8 @@
     '再做一關，我想吃莓果！', '我想快快長大！', '讀書好好玩！', '你是我最好的朋友！',
     '答錯沒關係，再試一次就會了！', '吼～我是勇敢的恐龍！', '錯題複習可以拿到黃金果實喔！'];
   var SAY_BABY = ['我還小，要多吃一點！', '蛋殼好舒服喔！'];
-  /* 恐龍說話的聲音（老師要求可愛一點、但不要太尖）：越小音調越高 */
-  var DINO_VOICE = { baby: { pitch: 1.4, rate: 0.95 }, child: { pitch: 1.3, rate: 0.95 }, teen: { pitch: 1.15, rate: 0.92 }, adult: { pitch: 0.95, rate: 0.9 } };
+  /* 恐龍說話的聲音（老師要求：小男孩的聲音）：男聲把音調調高，越小越高；這台電腦沒有男聲就用 lowPitch（預設語音稍微調一下） */
+  var DINO_VOICE = { baby: { male: true, pitch: 1.7, lowPitch: 1.2, rate: 1 }, child: { male: true, pitch: 1.6, lowPitch: 1.1, rate: 0.98 }, teen: { male: true, pitch: 1.45, lowPitch: 1, rate: 0.95 }, adult: { male: true, pitch: 1.3, lowPitch: 0.9, rate: 0.92 } };
   var lastSay = -1;
   /* 孵出來的恐龍一直都在畫面上，整個畫面上下左右慢慢走（老師要求：不要只在同一邊、出現的頻率要高）。
      lessonId 給了：只有這一課的；沒給（首頁）：每一課孵出來的都算，最多 8 隻 */
