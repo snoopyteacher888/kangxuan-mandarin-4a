@@ -48,9 +48,10 @@ test('two teams play: hard question, half points on retry, pause, dino food at t
 
   await p.click('[data-activity="team"]');
   await p.waitForSelector('.team-setup');
+  await p.click('.team-mode-pick');
   assert.ok(await p.$eval('.team-start', b => b.disabled));
-  await p.click('.team-pick[data-student="bear"]');
-  await p.click('.team-pick[data-student="cat"]'); await p.click('.team-pick[data-student="cat"]');
+  await p.click('.team-brush[data-team="red"]'); await p.click('.team-pick[data-student="bear"]');
+  await p.click('.team-brush[data-team="blue"]'); await p.click('.team-pick[data-student="cat"]');
   assert.equal(await p.$eval('.team-pick[data-student="bear"]', b => b.dataset.team), 'red');
   assert.equal(await p.$eval('.team-pick[data-student="cat"]', b => b.dataset.team), 'blue');
   assert.ok(!(await p.$eval('.team-start', b => b.disabled)));
@@ -104,8 +105,9 @@ test('leaving mid-game stops the countdown (no sounds on other pages)', async ()
   const p = await page();
   await mode(p, { mode: 'class', zhuyin: false }, '#/L01/team');
   await p.waitForSelector('.team-setup');
-  await p.click('.team-pick[data-student="bear"]');
-  await p.click('.team-pick[data-student="cat"]'); await p.click('.team-pick[data-student="cat"]');
+  await p.click('.team-mode-pick');
+  await p.click('.team-brush[data-team="red"]'); await p.click('.team-pick[data-student="bear"]');
+  await p.click('.team-brush[data-team="blue"]'); await p.click('.team-pick[data-student="cat"]');
   await p.click('.team-start'); await p.waitForSelector('.team-q');
   await p.evaluate(() => { window.__wrong = 0; const w = H3A.sfx.wrong; H3A.sfx.wrong = function () { window.__wrong++; return w(); }; location.hash = '#/L01'; });
   await p.waitForSelector('.lc-card');
@@ -114,20 +116,30 @@ test('leaving mid-game stops the countdown (no sounds on other pages)', async ()
   assert.deepEqual(p.errors, []);
 });
 
-test('absent students: three taps = absent, random split skips them', async () => {
+test('random split: only the chosen students are split into two teams', async () => {
   const p = await page();
   await mode(p, { mode: 'class', zhuyin: false }, '#/L01/team');
   await p.waitForSelector('.team-setup');
-  await p.click('.team-clear');
-  for (let k = 0; k < 3; k++) await p.click('.team-pick[data-student="bear"]');
-  assert.equal(await p.$eval('.team-pick[data-student="bear"]', b => b.dataset.team), 'absent');
-  assert.match(await p.textContent('.team-counts'), /請假 1 人/);
+  await p.click('.team-mode-random');
+  assert.ok(await p.$eval('.team-random', b => b.disabled), '還沒選人不能分組');
+  await p.click('.team-pick[data-student="bear"]');
+  assert.ok(await p.$eval('.team-random', b => b.disabled), '只選一人不能分組');
+  await p.click('.team-pick[data-student="cat"]');
+  assert.match(await p.textContent('.team-tip'), /選了 2 人/);
+  assert.ok(await p.$eval('.team-start', b => b.disabled));
   await p.click('.team-random');
-  assert.equal(await p.$eval('.team-pick[data-student="bear"]', b => b.dataset.team), 'absent');
-  assert.equal(await p.$eval('.team-pick[data-student="cat"]', b => b.dataset.team), 'red');
-  assert.ok(await p.$eval('.team-start', b => b.disabled), '只有一隊有人不能開始');
-  await p.click('.team-pick[data-student="bear"]'); await p.click('.team-pick[data-student="bear"]'); await p.click('.team-pick[data-student="bear"]');
-  assert.equal(await p.$eval('.team-pick[data-student="bear"]', b => b.dataset.team), 'blue');
+  const teams = await p.$$eval('.team-pick', x => x.map(b => b.dataset.team).sort());
+  assert.deepEqual(teams, ['blue', 'red']);
   assert.ok(!(await p.$eval('.team-start', b => b.disabled)));
+  /* 取消一個人：要重新分組 */
+  await p.click('.team-pick[data-student="cat"]');
+  assert.ok(await p.$eval('.team-start', b => b.disabled));
+  assert.equal(await p.$('text=請假'), null);
+  /* 換成指定分組：同一隊再點一次就取消 */
+  await p.click('.team-back'); await p.click('.team-mode-pick');
+  await p.click('.team-pick[data-student="bear"]');
+  assert.equal(await p.$eval('.team-pick[data-student="bear"]', b => b.dataset.team), 'red');
+  await p.click('.team-pick[data-student="bear"]');
+  assert.equal(await p.$eval('.team-pick[data-student="bear"]', b => b.dataset.team), '');
   assert.deepEqual(p.errors, []);
 });

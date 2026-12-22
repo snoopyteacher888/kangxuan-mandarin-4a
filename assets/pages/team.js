@@ -48,52 +48,84 @@
   }
 
   /* ---------- 分隊 ---------- */
+  /* 分隊（老師要求）：先選「隨機分組」或「指定分組」。
+     隨機：點有來的學生名字，再按「開始分組」，選到的人隨機分成紅藍兩隊（人數不一樣多也可以）。
+     指定：先按「紅隊」再點名字就是紅隊；按「藍隊」再點名字就是藍隊。再點一次同一隊的名字就取消。 */
   function setup(main, ctx, start) {
-    var split = H3A.store.get('teamSplit', {}) || {};
     var roster = H3A.session.roster();
     var wrap = h('div', { class: 'team-setup' });
-    var title = '點頭像分隊：點一下紅隊、兩下藍隊、三下請假。人數不一樣多也可以比';
     wrap.appendChild(h('div', { class: 'prompt' }, H3A.ui.sayable(h('h2', {}, '🏆 團隊競賽'), '團隊競賽')));
-    wrap.appendChild(h('p', { class: 'team-tip' }, title));
-    var grid = h('div', { class: 'team-grid' });
-    var go = h('button', { type: 'button', class: 'btn-primary team-start', onclick: function () {
-      if (go.disabled) return;
-      /* 記住紅藍分隊，請假只算今天 */
-      var keep = {}; Object.keys(split).forEach(function (k) { if (split[k] === 'red' || split[k] === 'blue') keep[k] = split[k]; });
-      H3A.store.set('teamSplit', keep);
-      start(split);
-    } }, '▶ 開始比賽');
-    function paint() {
-      Array.prototype.forEach.call(grid.children, function (b) { b.dataset.team = split[b.dataset.student] || ''; });
-      var n = { red: 0, blue: 0 };
-      Object.keys(split).forEach(function (k) { if (n[split[k]] !== undefined && roster.some(function (r) { return r.id === k; })) n[split[k]]++; });
-      var off = roster.filter(function (r) { return split[r.id] === 'absent'; }).length;
-      counts.textContent = '🔴 紅隊 ' + n.red + ' 人　🔵 藍隊 ' + n.blue + ' 人' + (off ? '　🏠 請假 ' + off + ' 人' : '');
-      go.disabled = !(n.red && n.blue);
-    }
-    roster.forEach(function (r) {
-      grid.appendChild(h('button', { type: 'button', class: 'team-pick', 'data-student': r.id, onclick: function () {
-        var cur = split[r.id];
-        split[r.id] = cur === 'red' ? 'blue' : cur === 'blue' ? 'absent' : cur === 'absent' ? '' : 'red';
-        if (!split[r.id]) delete split[r.id];
-        paint();
-      } }, h('span', { class: 'picker-emoji' }, r.emoji), h('span', {}, r.name)));
-    });
-    var counts = h('p', { class: 'team-counts' });
-    wrap.appendChild(grid);
-    wrap.appendChild(h('div', { class: 'team-setup-actions' }, counts,
-      h('button', { type: 'button', class: 'btn-secondary team-random', onclick: function () {
-        /* 請假的人不分進去 */
-        var list = roster.map(function (r) { return r.id; }).filter(function (id) { return split[id] !== 'absent'; }), rnd = Math.random;
-        for (var i = list.length - 1; i > 0; i--) { var j = Math.floor(rnd() * (i + 1)); var t = list[i]; list[i] = list[j]; list[j] = t; }
-        var absent = {}; Object.keys(split).forEach(function (k) { if (split[k] === 'absent') absent[k] = 'absent'; });
-        split = absent; list.forEach(function (id, k) { split[id] = k % 2 ? 'blue' : 'red'; });
-        paint();
-      } }, '🎲 隨機分隊（請假的不算）'),
-      h('button', { type: 'button', class: 'btn-secondary team-clear', onclick: function () { split = {}; paint(); } }, '🧹 全部清空'), go));
-    if (!roster.length) wrap.appendChild(h('p', { class: 'notice' }, '還沒有學生名冊，請老師先到老師後台設定名冊。'));
+    var body = h('div', { class: 'team-setup-body' });
+    wrap.appendChild(body);
     main.appendChild(wrap);
-    paint();
+    if (!roster.length) { body.appendChild(h('p', { class: 'notice' }, '還沒有學生名冊，請老師先到老師後台設定名冊。')); return; }
+    chooseMode();
+
+    function chooseMode() {
+      H3A.ui.clear(body);
+      body.appendChild(h('p', { class: 'team-tip' }, '怎麼分組？'));
+      body.appendChild(h('div', { class: 'team-modes' },
+        h('button', { type: 'button', class: 'team-mode team-mode-random', onclick: function () { pickTeams('random'); } },
+          h('span', { class: 'team-mode-icon' }, '🎲'), h('b', {}, '隨機分組'), h('span', {}, '點今天有來的同學，電腦幫忙分兩隊')),
+        h('button', { type: 'button', class: 'team-mode team-mode-pick', onclick: function () { pickTeams('pick'); } },
+          h('span', { class: 'team-mode-icon' }, '✋'), h('b', {}, '指定分組'), h('span', {}, '老師按紅隊或藍隊，再點同學的名字'))));
+    }
+
+    function pickTeams(mode) {
+      H3A.ui.clear(body);
+      var split = {}, chosen = {}, brush = 'red';
+      var tip = h('p', { class: 'team-tip' });
+      var grid = h('div', { class: 'team-grid' });
+      var counts = h('p', { class: 'team-counts' });
+      var go = h('button', { type: 'button', class: 'btn-primary team-start', onclick: function () {
+        if (go.disabled) return;
+        H3A.store.set('teamSplit', split);
+        start(split);
+      } }, '▶ 開始比賽');
+      var brushes = mode === 'pick' ? h('div', { class: 'team-brushes' },
+        ['red', 'blue'].map(function (t) {
+          return h('button', { type: 'button', class: 'team-brush ' + t, 'data-team': t, onclick: function () { brush = t; paint(); } }, DOT[t] + ' ' + NAME[t]);
+        })) : null;
+      var shuffle = mode === 'random' ? h('button', { type: 'button', class: 'btn-secondary team-random', onclick: function () {
+        var list = roster.map(function (r) { return r.id; }).filter(function (id) { return chosen[id]; }), rnd = Math.random;
+        for (var i = list.length - 1; i > 0; i--) { var j = Math.floor(rnd() * (i + 1)); var t = list[i]; list[i] = list[j]; list[j] = t; }
+        split = {}; list.forEach(function (id, k) { split[id] = k % 2 ? 'blue' : 'red'; });
+        paint();
+      } }, '🎲 開始分組') : null;
+      function paint() {
+        if (brushes) Array.prototype.forEach.call(brushes.children, function (b) { b.classList.toggle('on', b.dataset.team === brush); });
+        Array.prototype.forEach.call(grid.children, function (b) {
+          b.dataset.team = split[b.dataset.student] || '';
+          b.classList.toggle('chosen', !!chosen[b.dataset.student]);
+        });
+        var n = { red: 0, blue: 0 };
+        Object.keys(split).forEach(function (k) { if (n[split[k]] !== undefined) n[split[k]]++; });
+        var c = Object.keys(chosen).length;
+        tip.textContent = mode === 'pick' ? '現在點名字會分到：' + DOT[brush] + ' ' + NAME[brush] + '（再點一次就取消）'
+          : '點今天有來的同學（選了 ' + c + ' 人），再按「開始分組」';
+        counts.textContent = '🔴 紅隊 ' + n.red + ' 人　🔵 藍隊 ' + n.blue + ' 人';
+        if (shuffle) shuffle.disabled = c < 2;
+        go.disabled = !(n.red && n.blue);
+      }
+      roster.forEach(function (r) {
+        grid.appendChild(h('button', { type: 'button', class: 'team-pick', 'data-student': r.id, onclick: function () {
+          if (mode === 'pick') {
+            if (split[r.id] === brush) delete split[r.id]; else split[r.id] = brush;
+          } else {
+            if (chosen[r.id]) delete chosen[r.id]; else chosen[r.id] = true;
+            split = {};   /* 改了名單就要重新分組 */
+          }
+          paint();
+        } }, h('span', { class: 'picker-emoji' }, r.emoji), h('span', {}, r.name)));
+      });
+      body.appendChild(h('div', { class: 'team-setup-top' },
+        h('button', { type: 'button', class: 'btn-secondary small-btn team-back', onclick: chooseMode }, '← 換分組方式'),
+        h('b', { class: 'team-mode-name' }, mode === 'pick' ? '✋ 指定分組' : '🎲 隨機分組'), brushes));
+      body.appendChild(tip);
+      body.appendChild(grid);
+      body.appendChild(h('div', { class: 'team-setup-actions' }, counts, shuffle, go));
+      paint();
+    }
   }
 
   /* ---------- 拔河的恐龍、贏了天上掉食物 ---------- */

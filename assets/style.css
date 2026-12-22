@@ -1611,7 +1611,18 @@ html.zhuyin .zy-only { display: inline-block; font-size: 2em; line-height: 1; ve
 @media (prefers-reduced-motion: reduce) { .rain-piece, .tug-puller { animation: none !important; } }
 .team-side .team-turn-name { display: none; }
 
-/* 分隊：請假的學生（老師要求：有人請假，自己選隊伍人選，人數不一樣多也可以） */
-.team-pick[data-team="absent"] { opacity: .45; border-style: dashed; background: #f3f0ec; }
-.team-pick[data-team="absent"]::after { content: "🏠 請假"; font-size: .85rem; font-weight: 700; color: #6b5a4a; }
-.team-pick[data-team=""]::after { content: "還沒分隊"; font-size: .8rem; color: #9a8a7a; }
+/* 分隊：先選隨機分組或指定分組（老師要求） */
+.team-modes { display: flex; flex-wrap: wrap; justify-content: center; gap: 20px; margin: 16px 0; }
+.team-mode { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 260px; padding: 22px 16px; font: inherit; background: #fff; border: 4px solid #e6dccf; border-radius: 20px; cursor: pointer; color: inherit; }
+.team-mode:hover { border-color: var(--brand, #e8833a); }
+.team-mode b { font-size: 1.5rem; }
+.team-mode-icon { font-size: 3rem; }
+.team-setup-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 14px; }
+.team-mode-name { font-size: 1.3rem; }
+.team-brushes { display: flex; gap: 10px; }
+.team-brush { font: inherit; font-size: 1.3rem; font-weight: 700; padding: 10px 22px; border-radius: 999px; border: 4px solid; background: #fff; cursor: pointer; opacity: .55; }
+.team-brush.red { border-color: #d9463a; color: #b2352b; } .team-brush.blue { border-color: #2f6fc0; color: #245aa0; }
+.team-brush.on { opacity: 1; transform: scale(1.08); box-shadow: 0 0 0 5px rgba(255, 210, 80, .6); }
+.team-brush.red.on { background: #fdecea; } .team-brush.blue.on { background: #e8f0fb; }
+.team-pick.chosen:not([data-team="red"]):not([data-team="blue"]) { border-color: #3a9b5c; background: #e9f7ee; }
+.team-pick.chosen:not([data-team="red"]):not([data-team="blue"])::after { content: "✔ 有來"; font-size: .85rem; font-weight: 700; color: #2d7a48; }
