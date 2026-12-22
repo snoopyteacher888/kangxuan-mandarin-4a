@@ -107,7 +107,7 @@
       clearTimeout(pendingTimer);
       pendingTimer = setTimeout(function () { if (pending) speak(''); }, 400);
     }
-    /* opts：{ pitch, rate, voice }（恐龍說話用）。voice 是語音名稱（老師在試聽頁選的）；這台沒有就用原本的 */
+    /* opts：{ pitch, rate }（恐龍的音檔放不出來、改用電腦語音時用） */
     function speak(text, say, opts) {
       var pre = pending;
       stop();
@@ -118,7 +118,6 @@
       if (!parts.length) return Promise.resolve(true);
       return new Promise(function (resolve) {
         var v = voice(), pitch = opts && opts.pitch;
-        if (opts && opts.voice) v = synth.getVoices().filter(function (x) { return x.name === opts.voice; })[0] || v;
         function next(i) {
           if (my !== token) return resolve(false);
           if (i >= parts.length) return resolve(true);

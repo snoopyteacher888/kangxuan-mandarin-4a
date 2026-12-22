@@ -69,14 +69,24 @@ test('tapping a roaming dino makes it do a trick and talk', async () => {
   assert.deepEqual(errs, []);
 });
 
-test('dino uses the voice the teacher picked on the try-out page', async () => {
+test('a roaming dino plays the recorded line shown in its bubble; computer voice only if the file fails', async () => {
   const { p, errs } = await open();
-  await p.evaluate(() => { const all = {}; const s = H3A.pets.lessonState(all, 'L01'); s.fed = [45, 0, 0]; all.L01 = s; H3A.store.set('pets.bear', all); });
-  await p.addInitScript(() => { window.__u = []; window.speechSynthesis.speak = u => { window.__u.push({ pitch: u.pitch, rate: u.rate }); setTimeout(() => u.onend && u.onend(), 5); }; });
+  await p.evaluate(() => { const all = {}; const s = H3A.pets.lessonState(all, 'L01'); s.fed = [5 + 40, 0, 0]; all.L01 = s; H3A.store.set('pets.bear', all); });
+  await p.addInitScript(() => {
+    window.__played = []; window.__u = []; window.__fail = false;
+    HTMLMediaElement.prototype.play = function () { window.__played.push(this.getAttribute('src')); return window.__fail ? Promise.reject(new Error('nope')) : Promise.resolve(); };
+    window.speechSynthesis.speak = u => { window.__u.push(u.text); setTimeout(() => u.onend && u.onend(), 5); };
+  });
   await p.reload(); await p.waitForSelector('.roam-dino');
-  const last = async () => { await p.evaluate(() => { window.__u = []; }); await p.$eval('.roam-dino', b => b.click()); await p.waitForFunction(() => window.__u.length); return p.evaluate(() => window.__u[0]); };
-  assert.equal((await last()).pitch, 1.4, '沒選過：用預設（成龍 1.4）');
-  await p.evaluate(() => localStorage.setItem('sedu:dinoVoice', JSON.stringify({ voice: 'M', pitch: 1.15, rate: 1.1 })));
-  assert.deepEqual(await last(), { pitch: 1.15, rate: 1.1 });
+  const tap = () => p.$eval('.roam-dino', b => b.click());
+  for (let i = 0; i < 4; i++) await tap();
+  const played = await p.evaluate(() => window.__played);
+  assert.equal(played.length, 4);
+  played.forEach(src => assert.match(src, /^assets\/dino-say\/(0[1-9]|1[0-3])\.mp3$/));
+  assert.deepEqual(await p.evaluate(() => window.__u), []);
+  /* 13 個音檔都在 */
+  for (let n = 1; n <= 13; n++) assert.equal((await p.request.get(BASE + 'assets/dino-say/' + String(n).padStart(2, '0') + '.mp3')).status(), 200, 'line ' + n);
+  await p.evaluate(() => { window.__fail = true; }); await tap();
+  await p.waitForFunction(() => window.__u.length === 1);
   assert.deepEqual(errs, []);
 });

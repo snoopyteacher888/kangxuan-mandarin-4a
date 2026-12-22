@@ -279,12 +279,24 @@
     '再做一關，我想吃莓果！', '我想快快長大！', '讀書好好玩！', '你是我最好的朋友！',
     '答錯沒關係，再試一次就會了！', '吼～我是勇敢的恐龍！', '錯題複習可以拿到黃金果實喔！'];
   var SAY_BABY = ['我還小，要多吃一點！', '蛋殼好舒服喔！'];
-  /* 恐龍說話的聲音（老師要求：像小男孩）：越小音調越高。老師在學習樂園的試聽頁（voice/）挑過的話，
-     就用挑的那個（同一個網址的各年級網站都讀得到，只影響那一台電腦） */
-  var DINO_VOICE = { baby: { pitch: 1.7, rate: 1 }, child: { pitch: 1.6, rate: 0.98 }, teen: { pitch: 1.5, rate: 0.95 }, adult: { pitch: 1.4, rate: 0.95 } };
-  function dinoVoice(stage) {
-    try { var c = JSON.parse(root.localStorage.getItem('sedu:dinoVoice')); if (c && c.pitch) return c; } catch (e) {}
-    return DINO_VOICE[stage] || DINO_VOICE.teen;
+  /* 恐龍說話（老師試聽後挑的台灣腔小男生聲）：每一句一個音檔 assets/dino-say/01.mp3…，順序就是 SAY 接 SAY_BABY。
+     改台詞或加台詞要一起重做音檔；音檔放不出來才用電腦語音 */
+  var talk;
+  function dinoSay(k, text) {
+    var done = false;
+    function fallback(e) {
+      /* 連點兩下時，上一段被打斷是 AbortError：不用補念 */
+      if (done || (e && e.name === 'AbortError')) return;
+      done = true;
+      H3A.tts.speak(text, null, { pitch: 1.5, rate: 0.95 });
+    }
+    H3A.tts.stop();
+    if (!talk) talk = new root.Audio();
+    talk.pause();
+    talk.onerror = fallback;
+    talk.src = 'assets/dino-say/' + (k < 9 ? '0' : '') + (k + 1) + '.mp3';
+    var playing = talk.play();
+    if (playing) playing.catch(fallback);
   }
   var lastSay = -1;
   /* 孵出來的恐龍一直都在畫面上，整個畫面上下左右慢慢走（老師要求：不要只在同一邊、出現的頻率要高）。
@@ -321,8 +333,8 @@
         if (book.act && book.act(pic, ['jump', 'spin', 'dance'][w.taps % 3])) w.taps++; else btn.classList.add('jump');
         btn.classList.toggle('say-left', w.x > innerWidth / 2);
         clearTimeout(w.timer); clearTimeout(w.talkTimer);
-        w.talkTimer = setTimeout(function () { btn.classList.remove('talk'); w.talking = false; next(400); }, 3200);
-        H3A.tts.speak(list2[k], null, dinoVoice(x.st));
+        w.talkTimer = setTimeout(function () { btn.classList.remove('talk'); w.talking = false; next(400); }, 4400);
+        dinoSay(k, list2[k]);
       } }, h('span', { class: 'roam-body' }, pic), bubble);
       w.btn = btn;
       function size() { var r = btn.getBoundingClientRect(); return [r.width || 96, r.height || 80]; }
