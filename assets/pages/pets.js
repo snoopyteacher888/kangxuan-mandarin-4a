@@ -441,5 +441,5 @@
     try { var st = H3A.session.settings(); pull(st.mode === 'class' ? 'class' : st.student, function () { if (H3A.router) H3A.router.render(); }); } catch (e) {}
   }, 0);
   H3A.pages.pets = page;
-  H3A.petsUi = { teamReward: teamReward, reward: reward, redoReward: redoReward, readReward: readReward, roam: roam, art: art, info: info, foodIcon: foodIcon, foodKind: foodKind, foodRow: foodRow, lessonThumbs: lessonThumbs, gotLine: gotLine, load: load, save: save };
+  H3A.petsUi = { sync: pull, teamReward: teamReward, reward: reward, redoReward: redoReward, readReward: readReward, roam: roam, art: art, info: info, foodIcon: foodIcon, foodKind: foodKind, foodRow: foodRow, lessonThumbs: lessonThumbs, gotLine: gotLine, load: load, save: save };
 })(this);

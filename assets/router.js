@@ -45,6 +45,12 @@
     var parsed = H3A.links.parseHash(root.location.hash);
     var p = parsed.path;
     var settings = H3A.session.settings();
+    /* 跨年級競賽的一邊（學習樂園 versus/ 用 iframe 開）：不用選身分、沒有上方列 */
+    if (p[0] === 'vs') {
+      var app = document.getElementById('app'); H3A.ui.clear(app);
+      var vsMain = h('main', { class: 'page' }); app.appendChild(vsMain);
+      H3A.pages.vs(vsMain); return;
+    }
     var first = !entered; entered = true;
     var hasRoster = H3A.session.roster().length > 0;
     if (p[0] !== 'teacher' && p[0] !== 'settings' && p[0] !== 'who' && hasRoster &&

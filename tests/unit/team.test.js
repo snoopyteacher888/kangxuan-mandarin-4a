@@ -29,3 +29,9 @@ test('team food: everyone gets food, winner gets a gold', () => {
   assert.deepEqual(T.teamFood(4, false), { berry: 2 });
   assert.deepEqual(T.teamFood(0, false), { leaf: 1 });
 });
+test('跨年級：一邊 5 題，說說看最多 1 題', () => {
+  const stats = { s1: { n: 5, wrong: 5, students: 5 }, s2: { n: 5, wrong: 5, students: 5 } };
+  const qs = T.pickQuestions(cands, stats, seq(), 5, 1);
+  assert.equal(qs.length, 5);
+  assert.ok(qs.filter(q => q.kind === 'speak').length <= 1);
+});

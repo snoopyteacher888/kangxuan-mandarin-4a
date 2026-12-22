@@ -1626,3 +1626,22 @@ html.zhuyin .zy-only { display: inline-block; font-size: 2em; line-height: 1; ve
 .team-brush.red.on { background: #fdecea; } .team-brush.blue.on { background: #e8f0fb; }
 .team-pick.chosen:not([data-team="red"]):not([data-team="blue"]) { border-color: #3a9b5c; background: #e9f7ee; }
 .team-pick.chosen:not([data-team="red"]):not([data-team="blue"])::after { content: "✔ 有來"; font-size: .85rem; font-weight: 700; color: #2d7a48; }
+
+/* 跨年級競賽的一邊（iframe）：沒有上方列、填滿 */
+.vs-page { max-width: none; padding: 8px; }
+.vs-stage { border: 0; }
+.vs-page .team-opts { grid-template-columns: 1fr 1fr; }
+.vs-page .team-opt { font-size: 1.3rem; }
+.vs-page .prompt h2 { font-size: 1.5rem; }
+.vs-page .team-turn-name { display: none; }
+.vs-page .team-msg:not(:empty) { position: sticky; bottom: 0; z-index: 2; padding: 6px; background: rgba(255, 250, 242, .96); border-radius: 14px; }
+/* 投影 720p 也要一次看到題目、四個選項和「下一題」 */
+.vs-page .team-turn, .vs-page .team-q, .vs-page .team-opts, .vs-page .prompt, .vs-page .team-msg { margin-top: 4px; margin-bottom: 4px; }
+.vs-page .team-opts { gap: 8px; }
+.vs-page .team-opt { min-height: 52px; padding: 6px 8px; line-height: 1.6; }
+.vs-page .team-timer { font-size: 1.5rem; }
+.vs-page .team-pause { min-height: 40px; padding: 2px 12px; }
+.vs-page .prompt-img img, .vs-page .prompt-img svg { max-height: 64px; width: auto; }
+.vs-page .team-msg:not(:empty) { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 12px; }
+.vs-page .team-msg p { margin: 0; font-size: 1.15rem; }
+.vs-page .team-msg button { margin: 0; min-height: 44px; }

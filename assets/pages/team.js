@@ -5,6 +5,8 @@
   var H3A = root.H3A; var h = H3A.ui.h; var T = H3A.team;
   var NAME = { red: '紅隊', blue: '藍隊' }, DOT = { red: '🔴', blue: '🔵' };
 
+  function fmt(n) { return String(Math.round(n * 10) / 10); }
+
   /* ---------- 題目 ---------- */
   function ids(w) {
     var out = [];
@@ -155,9 +157,110 @@
     return layer;
   }
 
+  /* ---------- 一題（團隊競賽和跨年級競賽共用） ---------- */
+  /* o：{ team:'red'|'blue', name, lessonId, last, onScore(points), onNext() }。換掉 stage 就停止倒數 */
+  function turn(stage, item, o) {
+    var q = item.q, team = o.team, attempt = 1, locked = false, timer = null, left = 0, paused = false;
+    function stopTimer() { clearInterval(timer); timer = null; }
+    H3A.ui.clear(stage); stage.classList.remove('paused');
+    var timerEl = h('b', { class: 'team-timer' }), pauseBtn = h('button', { type: 'button', class: 'btn-secondary team-pause', onclick: togglePause }, '⏸ 暫停');
+    stage.appendChild(h('div', { class: 'team-turn', 'data-team': team },
+      h('span', { class: 'team-turn-name' }, '輪到：' + DOT[team] + ' ' + o.name),
+      item.hard ? h('span', { class: 'team-hard' }, '⭐ 難題（' + T.points(true, 1) + ' 分）') : null,
+      h('span', { class: 'team-clock' }, '⏱ ', timerEl, ' 秒'), pauseBtn));
+    var msg = h('div', { class: 'team-msg', role: 'status' });
+    var body = h('div', { class: 'team-q', 'data-qid': q.id, 'data-kind': item.kind });
+    stage.appendChild(body); stage.appendChild(msg);
+    H3A.tts.speak(o.name + '。' + (q.say || q.prompt));
+
+    function startTimer() {
+      stopTimer(); paused = false; pauseBtn.textContent = '⏸ 暫停';
+      left = T.TIME[item.kind]; timerEl.textContent = left;
+      timer = setInterval(function () {
+        /* 換頁了（老師按返回）：停止倒數，不要在別的頁面出聲 */
+        if (!document.body.contains(body)) { stopTimer(); return; }
+        if (paused) return;
+        left--; timerEl.textContent = Math.max(0, left);
+        if (left <= 0) { stopTimer(); wrong(true); }
+      }, 1000);
+    }
+    function togglePause() {
+      if (!timer) return;
+      paused = !paused;
+      pauseBtn.textContent = paused ? '▶ 繼續' : '⏸ 暫停';
+      stage.classList.toggle('paused', paused);
+    }
+    function right() {
+      if (locked) return; locked = true; stopTimer();
+      var p = T.points(item.hard, attempt);
+      o.onScore(p);
+      H3A.sfx.correct();
+      H3A.ui.clear(msg); msg.className = 'team-msg ok';
+      var t = '答對了！' + o.name + ' 加 ' + fmt(p) + ' 分';
+      msg.appendChild(h('p', {}, '🎉 ' + t));
+      H3A.tts.speak(t);
+      nextBtn();
+    }
+    function wrong(timeUp) {
+      if (locked) return; locked = true; stopTimer();
+      H3A.sfx.wrong();
+      H3A.ui.clear(msg); msg.className = 'team-msg bad';
+      if (attempt === 1) {
+        var t = (timeUp ? '時間到！' : '再想想！') + '換一位同學再試一次';
+        msg.appendChild(h('p', {}, '🔁 ' + t));
+        msg.appendChild(h('button', { type: 'button', class: 'btn-primary team-retry', onclick: function () {
+          attempt = 2; locked = false; H3A.ui.clear(msg); msg.className = 'team-msg';
+          Array.prototype.forEach.call(body.querySelectorAll('.team-opt'), function (b) { b.disabled = b.classList.contains('no'); });
+          startTimer();
+        } }, '🙋 換人再試（答對拿一半分）'));
+        H3A.tts.speak(t);
+        return;
+      }
+      var ans = answerText();
+      msg.appendChild(h('p', { class: 'team-answer' }, '💡 正確答案：' + ans, H3A.ui.speaker(ans, null)));
+      H3A.tts.speak('正確答案是：' + ans);
+      Array.prototype.forEach.call(body.querySelectorAll('.team-opt'), function (b, i) { b.disabled = true; if (i === q.answer) b.classList.add('yes'); });
+      nextBtn();
+    }
+    function answerText() {
+      if (item.kind === 'speak') return q.model;
+      var o = q.options[q.answer];
+      return (o && (o.say || o.text)) || '';
+    }
+    function nextBtn() {
+      msg.appendChild(h('button', { type: 'button', class: 'btn-primary team-next', onclick: function () { o.onNext(); } }, o.last ? '看結果 ▶' : '下一題 ▶'));
+    }
+
+    if (item.kind === 'speak') {
+      body.appendChild(h('div', { class: 'prompt' + (q.img ? ' with-img' : '') },
+        q.img ? h('div', { class: 'prompt-img' }, H3A.ui.picture(o.lessonId, q.img, '')) : null,
+        h('h2', {}, q.prompt), H3A.ui.speaker(q.prompt, null)));
+      if (q.front) body.appendChild(h('p', { class: 'team-front' }, q.front + '……', H3A.ui.speaker(q.front, null)));
+      var model = h('p', { class: 'team-model', hidden: true }, '參考說法：' + q.model);
+      body.appendChild(h('div', { class: 'team-judge' },
+        h('button', { type: 'button', class: 'btn-primary team-ok', onclick: function () { if (!paused) right(); } }, '✅ 答對'),
+        h('button', { type: 'button', class: 'btn-secondary team-no', onclick: function () { if (!paused) wrong(false); } }, '❌ 再想想'),
+        h('button', { type: 'button', class: 'btn-secondary small-btn', onclick: function () { model.hidden = !model.hidden; } }, '👀 參考說法')), model);
+    } else {
+      body.appendChild(h('div', { class: 'prompt' + (q.img ? ' with-img' : '') },
+        q.img ? h('div', { class: 'prompt-img' }, H3A.ui.picture(o.lessonId, q.img, '')) : null,
+        h('h2', {}, H3A.ui.blanks ? H3A.ui.blanks(q.prompt) : q.prompt), H3A.ui.speaker(q.prompt, q.say)));
+      var opts = h('div', { class: 'team-opts' + (q.list ? ' list' : '') });
+      q.options.forEach(function (o, i) {
+        opts.appendChild(h('button', { type: 'button', class: 'team-opt', 'data-i': i, 'data-ok': i === q.answer ? '1' : null, onclick: function (e) {
+          if (locked || paused) return;
+          if (i === q.answer) { e.currentTarget.classList.add('yes'); right(); }
+          else { e.currentTarget.classList.add('no'); wrong(false); }
+        } }, o.text));
+      });
+      body.appendChild(opts);
+    }
+    startTimer();
+  }
+
   /* ---------- 比賽 ---------- */
   function play(main, ctx, split, list) {
-    var score = { red: 0, blue: 0 }, idx = 0, timer = null, left = 0, paused = false;
+    var score = { red: 0, blue: 0 }, idx = 0;
     /* 上面是拔河：兩隊的恐龍拉一條繩子，分數多的那一隊把繩子拉過去（老師要求） */
     var pullers = { red: puller('red', 'pull'), blue: puller('blue', 'pull') };
     var knot = h('span', { class: 'tug-knot', 'aria-hidden': 'true' }, '🚩');
@@ -175,7 +278,6 @@
     var stage = h('div', { class: 'team-stage' });
     var sideRow = h('div', { class: 'team-sides' }, sides.red, sides.blue);
     main.appendChild(board); main.appendChild(sideRow);
-    function fmt(n) { return String(Math.round(n * 10) / 10); }
     function paintScore(team) {
       board.querySelector('.score-red').textContent = fmt(score.red);
       board.querySelector('.score-blue').textContent = fmt(score.blue);
@@ -188,11 +290,9 @@
         board.classList.remove('jerk-red', 'jerk-blue'); void board.offsetWidth; board.classList.add('jerk-' + team);
       }
     }
-    function stopTimer() { clearInterval(timer); timer = null; }
     function show() {
-      stopTimer();
       if (idx >= list.length) { finish(); return; }
-      var item = list[idx], q = item.q, team = T.teamOf(idx), attempt = 1, locked = false;
+      var item = list[idx], team = T.teamOf(idx);
       board.querySelector('.team-count').textContent = '第 ' + (idx + 1) + '／' + list.length + ' 題';
       main.classList.remove('turn-red', 'turn-blue'); main.classList.add('turn-' + team);
       var other = team === 'red' ? 'blue' : 'red';
@@ -202,102 +302,10 @@
       bodies[other].appendChild(h('div', { class: 'team-wait' }, h('p', {}, '⏳ 下一題換' + NAME[other] + '！'), h('p', { class: 'team-wait-tip' }, '先安靜想一想，等一下派誰上台？')));
       H3A.ui.clear(bodies[team]); bodies[team].appendChild(stage);
       H3A.ui.clear(stage);
-      var timerEl = h('b', { class: 'team-timer' }), pauseBtn = h('button', { type: 'button', class: 'btn-secondary team-pause', onclick: togglePause }, '⏸ 暫停');
-      stage.appendChild(h('div', { class: 'team-turn', 'data-team': team },
-        h('span', { class: 'team-turn-name' }, '輪到：' + DOT[team] + ' ' + NAME[team]),
-        item.hard ? h('span', { class: 'team-hard' }, '⭐ 難題（' + T.points(true, 1) + ' 分）') : null,
-        h('span', { class: 'team-clock' }, '⏱ ', timerEl, ' 秒'), pauseBtn));
-      var msg = h('div', { class: 'team-msg', role: 'status' });
-      var body = h('div', { class: 'team-q', 'data-qid': q.id, 'data-kind': item.kind });
-      stage.appendChild(body); stage.appendChild(msg);
-      H3A.tts.speak(NAME[team] + '。' + (q.say || q.prompt));
-
-      function startTimer() {
-        stopTimer(); paused = false; pauseBtn.textContent = '⏸ 暫停';
-        left = T.TIME[item.kind]; timerEl.textContent = left;
-        timer = setInterval(function () {
-          /* 換頁了（老師按返回）：停止倒數，不要在別的頁面出聲 */
-          if (!document.body.contains(stage)) { stopTimer(); return; }
-          if (paused) return;
-          left--; timerEl.textContent = Math.max(0, left);
-          if (left <= 0) { stopTimer(); wrong(true); }
-        }, 1000);
-      }
-      function togglePause() {
-        if (!timer) return;
-        paused = !paused;
-        pauseBtn.textContent = paused ? '▶ 繼續' : '⏸ 暫停';
-        stage.classList.toggle('paused', paused);
-      }
-      function right() {
-        if (locked) return; locked = true; stopTimer();
-        var p = T.points(item.hard, attempt);
-        score[team] += p; paintScore(team);
-        H3A.sfx.correct();
-        H3A.ui.clear(msg); msg.className = 'team-msg ok';
-        var t = '答對了！' + NAME[team] + ' 加 ' + fmt(p) + ' 分';
-        msg.appendChild(h('p', {}, '🎉 ' + t));
-        H3A.tts.speak(t);
-        nextBtn();
-      }
-      function wrong(timeUp) {
-        if (locked) return; locked = true; stopTimer();
-        H3A.sfx.wrong();
-        H3A.ui.clear(msg); msg.className = 'team-msg bad';
-        if (attempt === 1) {
-          var t = (timeUp ? '時間到！' : '再想想！') + '換一位同學再試一次';
-          msg.appendChild(h('p', {}, '🔁 ' + t));
-          msg.appendChild(h('button', { type: 'button', class: 'btn-primary team-retry', onclick: function () {
-            attempt = 2; locked = false; H3A.ui.clear(msg); msg.className = 'team-msg';
-            Array.prototype.forEach.call(body.querySelectorAll('.team-opt'), function (b) { b.disabled = b.classList.contains('no'); });
-            startTimer();
-          } }, '🙋 換人再試（答對拿一半分）'));
-          H3A.tts.speak(t);
-          return;
-        }
-        var ans = answerText();
-        msg.appendChild(h('p', { class: 'team-answer' }, '💡 正確答案：' + ans, H3A.ui.speaker(ans, null)));
-        H3A.tts.speak('正確答案是：' + ans);
-        Array.prototype.forEach.call(body.querySelectorAll('.team-opt'), function (b, i) { b.disabled = true; if (i === q.answer) b.classList.add('yes'); });
-        nextBtn();
-      }
-      function answerText() {
-        if (item.kind === 'speak') return q.model;
-        var o = q.options[q.answer];
-        return (o && (o.say || o.text)) || '';
-      }
-      function nextBtn() {
-        msg.appendChild(h('button', { type: 'button', class: 'btn-primary team-next', onclick: function () { idx++; show(); } }, idx + 1 < list.length ? '下一題 ▶' : '看結果 ▶'));
-      }
-
-      if (item.kind === 'speak') {
-        body.appendChild(h('div', { class: 'prompt' + (q.img ? ' with-img' : '') },
-          q.img ? h('div', { class: 'prompt-img' }, H3A.ui.picture(ctx.lessonId, q.img, '')) : null,
-          h('h2', {}, q.prompt), H3A.ui.speaker(q.prompt, null)));
-        if (q.front) body.appendChild(h('p', { class: 'team-front' }, q.front + '……', H3A.ui.speaker(q.front, null)));
-        var model = h('p', { class: 'team-model', hidden: true }, '參考說法：' + q.model);
-        body.appendChild(h('div', { class: 'team-judge' },
-          h('button', { type: 'button', class: 'btn-primary team-ok', onclick: function () { if (!paused) right(); } }, '✅ 答對'),
-          h('button', { type: 'button', class: 'btn-secondary team-no', onclick: function () { if (!paused) wrong(false); } }, '❌ 再想想'),
-          h('button', { type: 'button', class: 'btn-secondary small-btn', onclick: function () { model.hidden = !model.hidden; } }, '👀 參考說法')), model);
-      } else {
-        body.appendChild(h('div', { class: 'prompt' + (q.img ? ' with-img' : '') },
-          q.img ? h('div', { class: 'prompt-img' }, H3A.ui.picture(ctx.lessonId, q.img, '')) : null,
-          h('h2', {}, H3A.ui.blanks ? H3A.ui.blanks(q.prompt) : q.prompt), H3A.ui.speaker(q.prompt, q.say)));
-        var opts = h('div', { class: 'team-opts' + (q.list ? ' list' : '') });
-        q.options.forEach(function (o, i) {
-          opts.appendChild(h('button', { type: 'button', class: 'team-opt', 'data-i': i, 'data-ok': i === q.answer ? '1' : null, onclick: function (e) {
-            if (locked || paused) return;
-            if (i === q.answer) { e.currentTarget.classList.add('yes'); right(); }
-            else { e.currentTarget.classList.add('no'); wrong(false); }
-          } }, o.text));
-        });
-        body.appendChild(opts);
-      }
-      startTimer();
+      turn(stage, item, { team: team, name: NAME[team], lessonId: ctx.lessonId, last: idx + 1 >= list.length,
+        onScore: function (p) { score[team] += p; paintScore(team); }, onNext: function () { idx++; show(); } });
     }
     function finish() {
-      stopTimer();
       main.classList.remove('turn-red', 'turn-blue');
       sideRow.remove();
       main.appendChild(stage);
@@ -326,6 +334,93 @@
     }
     show();
   }
+
+  /* ---------- 跨年級競賽的一邊（老師要求：三、四年級混合比賽；總控頁在學習樂園 versus/） ---------- */
+  var vsListener = null;
+  function lessonName(l) {
+    var label = H3A.terms ? H3A.terms.lessonLabel(l.id) : '第 ' + parseInt(l.id.slice(1), 10) + ' 課';
+    return label + ' ' + l.title;
+  }
+  function openLessons() { return (root.H3A_LESSONS || []).filter(function (l) { return l.open; }); }
+  /* 好幾課的題目混在一起挑：題號前面加課次，免得不同課撞號 */
+  function buildMixed(lessons, count) {
+    var rnd = H3A.quizgen.rng(Date.now() & 0xffffffff), built = {}, cands = [], stats = {};
+    return Promise.all(lessons.map(function (id) {
+      var st = H3A.api.call('classStats', { lesson: id }).then(function (res) { return res && res.stats || {}; }, function () { return {}; });
+      var wait = new Promise(function (r) { setTimeout(function () { r({}); }, 6000); });
+      return Promise.all([H3A.data.words(id), Promise.race([st, wait])]).then(function (got) {
+        var w = got[0] || {};
+        ids(w).forEach(function (qid) {
+          var key = id + '|' + qid, q = !built[key] && choiceQ(w, qid, rnd);
+          if (q) { built[key] = { q: q, lesson: id }; cands.push({ id: key, kind: 'choice' }); }
+        });
+        speakItems(w).forEach(function (x) {
+          var key = id + '|' + x.id;
+          if (!built[key]) { built[key] = { speak: x, lesson: id }; cands.push({ id: key, kind: 'speak' }); }
+        });
+        Object.keys(got[1]).forEach(function (qid) { stats[id + '|' + qid] = got[1][qid]; });
+      });
+    })).then(function () {
+      return T.pickQuestions(cands, stats, rnd, count, 1).map(function (p) {
+        var b = built[p.id];
+        return { q: b.speak ? b.speak.make() : b.q, kind: p.kind, hard: p.hard, lesson: b.lesson };
+      });
+    });
+  }
+  H3A.pages.vs = function (main) {
+    var list = [], lessons = [], parent = root.parent, origin = root.location.origin;
+    var stage = h('div', { class: 'team-stage vs-stage' });
+    main.classList.add('team-page', 'vs-page');
+    main.appendChild(stage);
+    function send(msg) { parent.postMessage(msg, origin); }
+    function note(text) { H3A.ui.clear(stage); stage.appendChild(h('div', { class: 'team-wait' }, h('p', {}, text))); }
+    function hello() { send({ vs: 'hello', lessons: openLessons().map(function (l) { return { id: l.id, name: lessonName(l) }; }) }); }
+    /* 這台電腦上的全班恐龍先跟後台同步，比完給食物才不會蓋掉別的裝置養的 */
+    if (H3A.petsUi && H3A.petsUi.sync) H3A.petsUi.sync('class');
+    var on = {
+      'hello?': hello,
+      build: function (m) {
+        var open = openLessons().map(function (l) { return l.id; });
+        lessons = (m.lessons || []).filter(function (id) { return open.indexOf(id) >= 0; });
+        note('準備題目中…');
+        buildMixed(lessons, m.count || 5).then(function (got) {
+          list = got; note('準備好了！');
+          send({ vs: 'ready', count: list.length, hard: list.filter(function (x) { return x.hard; }).length });
+        });
+      },
+      ask: function (m) {
+        var item = list[m.i];
+        if (!item) { send({ vs: 'turnDone' }); return; }
+        /* 兩個年級的 2 分題一樣多才公平：超過上限的難題只算 1 分 */
+        if (item.hard && typeof m.hardMax === 'number' && list.slice(0, m.i + 1).filter(function (x) { return x.hard; }).length > m.hardMax)
+          item = { q: item.q, kind: item.kind, hard: false, lesson: item.lesson };
+        turn(stage, item, { team: m.team, name: m.name, lessonId: item.lesson, last: !!m.last,
+          onScore: function (p) { send({ vs: 'score', points: p }); },
+          onNext: function () { note('⏳ 換另一隊！'); send({ vs: 'turnDone' }); } });
+      },
+      wait: function (m) { note(m.text); },
+      end: function (m) {
+        var got = T.teamFood(m.score, !!m.win), last = openLessons().map(function (l) { return l.id; })
+          .filter(function (id) { return lessons.indexOf(id) >= 0; }).pop();
+        if (H3A.petsUi && last) H3A.petsUi.teamReward(last, got);
+        H3A.ui.clear(stage);
+        stage.appendChild(h('div', { class: 'result team-end' },
+          h('h2', {}, m.win ? '🎉 太棒了！' : '👏 很努力！'),
+          H3A.petsUi ? h('div', { class: 'pet-food' }, h('span', {}, '全班的恐龍得到：'), H3A.petsUi.gotLine(got)) : null));
+        /* 贏的那一邊（這個畫面），天上掉食物 */
+        if (m.win) main.appendChild(rain(null, got));
+        send({ vs: 'rewarded', got: got });
+      }
+    };
+    if (vsListener) root.removeEventListener('message', vsListener);
+    vsListener = function (e) {
+      if (e.origin !== origin || e.source !== parent || !e.data || !on[e.data.vs]) return;
+      on[e.data.vs](e.data);
+    };
+    root.addEventListener('message', vsListener);
+    note('等老師開始比賽…');
+    hello();
+  };
 
   H3A.pages.team = function (main, ctx) {
     main.classList.add('team-page');

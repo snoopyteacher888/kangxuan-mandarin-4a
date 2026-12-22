@@ -18,12 +18,12 @@
     return s && s.students >= MIN_STUDENTS && s.n > 0 ? s.wrong / s.n : null;
   }
   /* cands：[{ id, kind:'choice'|'speak' }]。全班常錯的先挑（最多 7 題），其餘隨機補滿；說說看最多 2 題 */
-  function pickQuestions(cands, stats, rnd, n) {
-    n = n || COUNT; rnd = rnd || Math.random;
+  function pickQuestions(cands, stats, rnd, n, maxSpeak) {
+    n = n || COUNT; rnd = rnd || Math.random; maxSpeak = maxSpeak === undefined ? MAX_SPEAK : maxSpeak;
     var out = [], used = {}, speak = 0;
     function take(c) {
       if (out.length >= n || used[c.id]) return;
-      if (c.kind === 'speak' && speak >= MAX_SPEAK) return;
+      if (c.kind === 'speak' && speak >= maxSpeak) return;
       if (c.kind === 'speak') speak++;
       used[c.id] = true;
       var r = rateOf(stats, c.id);
