@@ -1610,3 +1610,8 @@ html.zhuyin .zy-only { display: inline-block; font-size: 2em; line-height: 1; ve
 @media (max-width: 760px) { .team-sides { grid-template-columns: 1fr; } .team-side.idle { display: none; } .tug-puller { width: 60px; height: 56px; } .tug-emoji { font-size: 44px; } }
 @media (prefers-reduced-motion: reduce) { .rain-piece, .tug-puller { animation: none !important; } }
 .team-side .team-turn-name { display: none; }
+
+/* 分隊：請假的學生（老師要求：有人請假，自己選隊伍人選，人數不一樣多也可以） */
+.team-pick[data-team="absent"] { opacity: .45; border-style: dashed; background: #f3f0ec; }
+.team-pick[data-team="absent"]::after { content: "🏠 請假"; font-size: .85rem; font-weight: 700; color: #6b5a4a; }
+.team-pick[data-team=""]::after { content: "還沒分隊"; font-size: .8rem; color: #9a8a7a; }

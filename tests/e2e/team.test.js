@@ -113,3 +113,21 @@ test('leaving mid-game stops the countdown (no sounds on other pages)', async ()
   assert.equal(await p.evaluate(() => window.__wrong), 0);
   assert.deepEqual(p.errors, []);
 });
+
+test('absent students: three taps = absent, random split skips them', async () => {
+  const p = await page();
+  await mode(p, { mode: 'class', zhuyin: false }, '#/L01/team');
+  await p.waitForSelector('.team-setup');
+  await p.click('.team-clear');
+  for (let k = 0; k < 3; k++) await p.click('.team-pick[data-student="bear"]');
+  assert.equal(await p.$eval('.team-pick[data-student="bear"]', b => b.dataset.team), 'absent');
+  assert.match(await p.textContent('.team-counts'), /請假 1 人/);
+  await p.click('.team-random');
+  assert.equal(await p.$eval('.team-pick[data-student="bear"]', b => b.dataset.team), 'absent');
+  assert.equal(await p.$eval('.team-pick[data-student="cat"]', b => b.dataset.team), 'red');
+  assert.ok(await p.$eval('.team-start', b => b.disabled), '只有一隊有人不能開始');
+  await p.click('.team-pick[data-student="bear"]'); await p.click('.team-pick[data-student="bear"]'); await p.click('.team-pick[data-student="bear"]');
+  assert.equal(await p.$eval('.team-pick[data-student="bear"]', b => b.dataset.team), 'blue');
+  assert.ok(!(await p.$eval('.team-start', b => b.disabled)));
+  assert.deepEqual(p.errors, []);
+});

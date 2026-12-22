@@ -52,26 +52,29 @@
     var split = H3A.store.get('teamSplit', {}) || {};
     var roster = H3A.session.roster();
     var wrap = h('div', { class: 'team-setup' });
-    var title = '分隊：點頭像，點一下紅隊、再點藍隊、再點不參加';
+    var title = '點頭像分隊：點一下紅隊、兩下藍隊、三下請假。人數不一樣多也可以比';
     wrap.appendChild(h('div', { class: 'prompt' }, H3A.ui.sayable(h('h2', {}, '🏆 團隊競賽'), '團隊競賽')));
     wrap.appendChild(h('p', { class: 'team-tip' }, title));
     var grid = h('div', { class: 'team-grid' });
     var go = h('button', { type: 'button', class: 'btn-primary team-start', onclick: function () {
       if (go.disabled) return;
-      H3A.store.set('teamSplit', split);
+      /* 記住紅藍分隊，請假只算今天 */
+      var keep = {}; Object.keys(split).forEach(function (k) { if (split[k] === 'red' || split[k] === 'blue') keep[k] = split[k]; });
+      H3A.store.set('teamSplit', keep);
       start(split);
     } }, '▶ 開始比賽');
     function paint() {
       Array.prototype.forEach.call(grid.children, function (b) { b.dataset.team = split[b.dataset.student] || ''; });
       var n = { red: 0, blue: 0 };
       Object.keys(split).forEach(function (k) { if (n[split[k]] !== undefined && roster.some(function (r) { return r.id === k; })) n[split[k]]++; });
-      counts.textContent = '🔴 紅隊 ' + n.red + ' 人　🔵 藍隊 ' + n.blue + ' 人';
+      var off = roster.filter(function (r) { return split[r.id] === 'absent'; }).length;
+      counts.textContent = '🔴 紅隊 ' + n.red + ' 人　🔵 藍隊 ' + n.blue + ' 人' + (off ? '　🏠 請假 ' + off + ' 人' : '');
       go.disabled = !(n.red && n.blue);
     }
     roster.forEach(function (r) {
       grid.appendChild(h('button', { type: 'button', class: 'team-pick', 'data-student': r.id, onclick: function () {
         var cur = split[r.id];
-        split[r.id] = cur === 'red' ? 'blue' : cur === 'blue' ? '' : 'red';
+        split[r.id] = cur === 'red' ? 'blue' : cur === 'blue' ? 'absent' : cur === 'absent' ? '' : 'red';
         if (!split[r.id]) delete split[r.id];
         paint();
       } }, h('span', { class: 'picker-emoji' }, r.emoji), h('span', {}, r.name)));
@@ -80,11 +83,14 @@
     wrap.appendChild(grid);
     wrap.appendChild(h('div', { class: 'team-setup-actions' }, counts,
       h('button', { type: 'button', class: 'btn-secondary team-random', onclick: function () {
-        var list = roster.map(function (r) { return r.id; }), rnd = Math.random;
+        /* 請假的人不分進去 */
+        var list = roster.map(function (r) { return r.id; }).filter(function (id) { return split[id] !== 'absent'; }), rnd = Math.random;
         for (var i = list.length - 1; i > 0; i--) { var j = Math.floor(rnd() * (i + 1)); var t = list[i]; list[i] = list[j]; list[j] = t; }
-        split = {}; list.forEach(function (id, k) { split[id] = k % 2 ? 'blue' : 'red'; });
+        var absent = {}; Object.keys(split).forEach(function (k) { if (split[k] === 'absent') absent[k] = 'absent'; });
+        split = absent; list.forEach(function (id, k) { split[id] = k % 2 ? 'blue' : 'red'; });
         paint();
-      } }, '🎲 隨機分隊'), go));
+      } }, '🎲 隨機分隊（請假的不算）'),
+      h('button', { type: 'button', class: 'btn-secondary team-clear', onclick: function () { split = {}; paint(); } }, '🧹 全部清空'), go));
     if (!roster.length) wrap.appendChild(h('p', { class: 'notice' }, '還沒有學生名冊，請老師先到老師後台設定名冊。'));
     main.appendChild(wrap);
     paint();
