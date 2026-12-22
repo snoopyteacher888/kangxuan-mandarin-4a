@@ -107,7 +107,8 @@
       clearTimeout(pendingTimer);
       pendingTimer = setTimeout(function () { if (pending) speak(''); }, 400);
     }
-    function speak(text, say) {
+    /* opts：{ pitch, rate }（恐龍說話用，聽起來比較可愛） */
+    function speak(text, say, opts) {
       var pre = pending;
       stop();
       var my = token;
@@ -123,7 +124,8 @@
           var u = new Utterance(parts[i]);
           if (v) u.voice = v;
           u.lang = v ? v.lang : 'zh-TW';
-          u.rate = 0.9;
+          u.rate = (opts && opts.rate) || 0.9;
+          if (opts && opts.pitch) u.pitch = opts.pitch;
           u.onend = function () { next(i + 1); };
           u.onerror = function () { next(i + 1); };
           try { synth.speak(u); } catch (e) { resolve(false); }

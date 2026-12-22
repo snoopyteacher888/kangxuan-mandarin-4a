@@ -37,6 +37,23 @@ function egg(d,fed,sp,half=false){
 }
 let renderer
 const visible=new Set(),entries=new Map()
+/* 恐龍的動作（老師要求）：彈跳、旋轉、走路、跳舞，各要多久（毫秒） */
+const TRICK_MS={jump:1150,spin:1400,walk:3400,dance:3200}
+const still=()=>matchMedia('(prefers-reduced-motion: reduce)').matches
+/* 剛破殼（還坐在蛋殼裡）只會跳和轉 */
+const can=(fed,type)=>fed>=20||type==='jump'||type==='spin'
+function perform(a,type){
+ a.trick={type,start:performance.now()}
+ a.until=a.trick.start+TRICK_MS[type]
+ a.dirty=true;start()
+}
+/* 給首頁走來走去的恐龍用：讓 box 裡那一隻做一個動作；做不了就回傳 false */
+function act(box,type){
+ const a=entries.get(box.querySelector('canvas'))
+ if(!a||still())return false
+ perform(a,can(a.fed,type)?type:'jump')
+ return true
+}
 const observer=new IntersectionObserver(rows=>rows.forEach(r=>{
  const a=entries.get(r.target)
  if(!a)return
@@ -58,7 +75,7 @@ function frame(ms){
  previous=ms
  let live=false
  for(const a of visible){
- if(a.until&&ms>=a.until){a.until=0;a.dirty=true}
+ if(a.until&&ms>=a.until){a.until=0;a.trick=null;a.dirty=true}
  if(!a.until&&!a.dirty&&(a.static||matchMedia('(prefers-reduced-motion: reduce)').matches))continue
  if(!a.model)a.model=make(a)
  a.model.draw(ms)
@@ -111,11 +128,13 @@ function mount(box,d,fed,sp=false){
  let last,origin
  function respond(){
  if(performance.now()<a.until)return
- a.until=performance.now()+(adult?1550:fed<30?820:1070)
- a.dirty=true;start()
+ const order=['call','jump','spin','walk','dance'].filter(x=>x==='call'||(!still()&&can(fed,x)))
+ const next=order[(a.taps=a.taps||0)%order.length];a.taps++
+ if(next==='call'){a.trick=null;a.until=performance.now()+(adult?1550:fed<30?820:1070);a.dirty=true;start()}
+ else perform(a,next)
  callDragon(fed)
  }
- const action=adult?'聽叫聲並噴火':'聽叫聲'
+ const action=adult?'聽叫聲、看動作（噴火、跳舞…）':'聽叫聲、看動作（彈跳、跳舞…）'
  canvas.title+='，點一下'+action
  canvas.setAttribute('aria-label',d.name+'，左右鍵旋轉，按空白鍵或 Enter '+action)
  canvas.onpointerup=e=>{
@@ -140,7 +159,7 @@ function flat(d,sp,fed){
  const [b,c,w]=palette(d,sp,fed)
  return `<svg class="pet-svg" viewBox="0 0 120 100"><g fill="${b}" stroke="#24352c" stroke-width="2"><path d="M62 47Q97 66 112 32Q111 82 72 77L73 91H59V78H46V91H33L38 52Z"/><circle cx="39" cy="37" r="26"/><ellipse cx="22" cy="46" rx="17" ry="11"/><circle cx="37" cy="31" r="8" fill="white"/><circle cx="35" cy="31" r="5" fill="${c}"/><path d="M35 14L45 ${sp?0:7} 55 16" fill="${w}"/></g><text x="58" y="69" font-size="20" fill="${c}">${motifs[d.f]}</text></svg>`
 }
-root.DinoBook={info,egg,mount,season,flat}
+root.DinoBook={info,egg,mount,season,flat,act}
 function flame(ctx,x,y,dir,len,time,sp){
  ctx.save()
  ctx.translate(x,y);ctx.scale(-dir*len/110,len/110)
@@ -171,7 +190,8 @@ const ink=0x102118,cream=0xffe7ac,white=0xfffdf4
 function group(parent,x=0,y=0,z=0){
  const g=new T.Group;parent.add(g);g.position.set(x,y,z);return g
 }
-const pivot=group(scene),body=group(pivot),head=group(body),eyes=[],arms=[],legs=[]
+const pivot=group(scene),body=group(pivot),head=group(body),eyes=[],arms=[],legs=[],fore=[]
+pivot.rotation.order='ZYX'
 const sphere=new T.SphereGeometry(1,18,12),border=new T.MeshBasicMaterial({color:ink,side:T.BackSide})
 function ball(p,c,x,y,z,a,b,d,w=.035,geo=sphere){
  let m=new T.Mesh(geo,c===white||c===ink?new T.MeshBasicMaterial({color:c}):new T.MeshToonMaterial({color:c}))
@@ -224,9 +244,10 @@ const tip=group(body)
 if(quad){
  arms.forEach(a=>a.visible=false)
  for(const s of [-1,1]){
- ball(body,green,-.72,.86,s*.51,.35,.81,.32)
- ball(body,green,-.84,.23,s*.51,.47,.23,.33)
- for(let j=-1;j<=1;j++)ball(body,cream,-1.18,.15,s*.51+j*.16,.13,.11,.094,.012)
+ const front=group(body);fore.push(front)
+ ball(front,green,-.72,.86,s*.51,.35,.81,.32)
+ ball(front,green,-.84,.23,s*.51,.47,.23,.33)
+ for(let j=-1;j<=1;j++)ball(front,cream,-1.18,.15,s*.51+j*.16,.13,.11,.094,.012)
  }
 }
 if(f===1){
@@ -310,16 +331,115 @@ function wag(t,k){
  const out=outer.attributes.position;for(let i=0;i<verts.length;i++)out.array[i]=verts[i]+.026*tailGeo.attributes.normal.array[i];out.needsUpdate=true
 }
 const ctx=canvas.getContext('2d')
+/* 彈跳、旋轉：套在原本的模型上，外型不變。回傳給 2D 特效用的資訊 */
+function trick(type,p,t){
+ const fx={type,p,air:0,land:0}
+ if(!type||p<=0||p>=1)return fx
+ const ease=x=>x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2
+ const room=Math.min(1,p*6,(1-p)*6)
+ let sx=1,sy=1,lift=0,up=0
+ if(type==='walk'){
+ /* 往左走、轉身、往右走、轉回來 */
+ const turn=p<.38?0:p<.5?ease((p-.38)/.12):p<.86?1:p<.98?1-ease((p-.86)/.12):0
+ const x=p<.38?-.55*p/.38:p<.5?-.55:p<.86?-.55+1.1*(p-.5)/.36:p<.98?.55*(1-(p-.86)/.12):0
+ const g=p*TRICK_MS.walk/1000*Math.PI*2*1.7
+ pivot.rotation.y+=(Math.PI-2*a.yaw)*turn
+ pivot.rotation.z=.04*Math.sin(g)*room
+ const step=(m,f,base)=>{m.position.x=base+.34*Math.cos(f)*room;m.position.y=.34*Math.max(0,Math.sin(f))*room}
+ legs.forEach((m,i)=>step(m,g+i*Math.PI,.31))
+ fore.forEach((m,i)=>step(m,g+(i+1)*Math.PI,0))
+ arms.forEach((m,i)=>m.rotation.z=.55*Math.sin(g+i*Math.PI)*room)
+ head.position.y+=.08*Math.sin(2*g)*room
+ const fit=1-.17*room
+ pivot.scale.multiplyScalar(fit)
+ pivot.position.x+=x
+ pivot.position.y+=.1*Math.abs(Math.sin(g))*room-.05*room
+ return fx
+ }
+ if(type==='dance'){
+ const g=p*TRICK_MS.dance/1000*Math.PI*2*1.25,w=Math.sin(g),hop=Math.abs(w)
+ pivot.rotation.z=.13*w*room
+ pivot.rotation.y+=.38*Math.sin(g/2)*room
+ const fit=1-.22*room,st=1+.09*(hop-.5)*room
+ pivot.scale.x*=fit/Math.sqrt(st);pivot.scale.z*=fit/Math.sqrt(st);pivot.scale.y*=fit*st
+ pivot.position.x-=.1*w*room
+ pivot.position.y+=(.22*hop-.04)*room
+ legs.forEach((m,i)=>m.position.y=.3*Math.max(0,i?-w:w)*room)
+ fore.forEach((m,i)=>m.position.y=.3*Math.max(0,i?w:-w)*room)
+ arms.forEach((m,i)=>m.rotation.z=(-1.4*Math.max(0,i?-w:w)+.2*Math.sin(2*g))*room)
+ fins.forEach((m,i)=>m.rotation.x=(i?-1:1)*(.45+.55*Math.sin(g*3)))
+ head.rotation.z-=.24*w*room
+ jaw.position.y-=.12*hop*room
+ if(hop>.7&&room>.8)eyes.forEach(m=>m.scale.y=.16)
+ fx.notes=room
+ return fx
+ }
+ if(type==='jump'){
+ if(p<.18){const q=Math.sin(Math.PI/2*p/.18);sy=1-.2*q;sx=1+.12*q}
+ else if(p<.76){const q=(p-.18)/.58,h=4*q*(1-q);lift=1.05*h;up=h;sy=1+.12*(1-h);sx=1-.06*(1-h)}
+ else{const q=(p-.76)/.24,b=Math.sin(Math.PI*Math.min(1,q*1.6))*(1-q*.5);sy=1-.2*b;sx=1+.13*b;fx.land=q}
+ }else{
+ const q=Math.min(1,p/.86),h=Math.sin(Math.PI*q);lift=.55*h;up=h
+ pivot.rotation.y+=Math.PI*4*ease(q)
+ if(p>.86){const b=Math.sin(Math.PI*(p-.86)/.14);sy=1-.14*b;sx=1+.09*b;fx.land=(p-.86)/.14}
+ }
+ fx.air=up
+ const fit=1-.15*room
+ pivot.scale.x*=sx*fit;pivot.scale.z*=sx*fit;pivot.scale.y*=sy*fit
+ pivot.position.y+=lift-.05
+ legs.forEach(m=>m.position.y=.3*up)
+ arms.forEach((m,i)=>m.rotation.z-=1.25*up)
+ fins.forEach((m,i)=>m.rotation.x=(i?-1:1)*(.45+.6*Math.sin(t*20)))
+ jaw.position.y-=.17*up
+ head.rotation.z-=.16*up
+ if(up>.25)eyes.forEach(m=>m.scale.y=.16)
+ return fx
+}
+function stride(t){
+ const g=t*Math.PI*2*1.7
+ const step=(m,f,base)=>{m.position.x=base+.3*Math.cos(f);m.position.y=.3*Math.max(0,Math.sin(f))}
+ legs.forEach((m,i)=>step(m,g+i*Math.PI,.31))
+ fore.forEach((m,i)=>step(m,g+(i+1)*Math.PI,0))
+ arms.forEach((m,i)=>m.rotation.z=.45*Math.sin(g+i*Math.PI))
+ pivot.position.y+=.08*Math.abs(Math.sin(g))
+}
+function sparkle(c,fx,color){
+ if(!fx.type)return
+ c.save()
+ if(fx.land>0&&fx.land<1){
+ c.fillStyle='rgba(176,160,135,'+(.55*(1-fx.land))+')'
+ for(const s of [-1,1])for(let i=0;i<3;i++){c.beginPath();c.arc(180+s*(62+i*24+46*fx.land),250-i*7-12*fx.land,11-i*2.5+6*fx.land,0,7);c.fill()}
+ }
+ if(fx.air>.3){
+ c.fillStyle='#ffc93c';c.strokeStyle='#c98a12';c.lineWidth=1.5
+ const pts=[[44,70],[318,58],[60,180],[306,170],[180,24]]
+ pts.forEach(([x,y],i)=>{
+ const r=(8+4*Math.sin(fx.p*22+i*2))*Math.min(1,(fx.air-.3)*2.5)
+ c.beginPath();for(let j=0;j<8;j++){const g=j*Math.PI/4+fx.p*3,d=j%2?r*.38:r;c.lineTo(x+Math.cos(g)*d,y+Math.sin(g)*d)}c.closePath();c.fill();c.stroke()
+ })
+ }
+ if(fx.notes>0){
+ c.globalAlpha=fx.notes;c.lineWidth=3;c.lineCap='round'
+ const cols=['#e5533d','#2f7fd1','#8a4fd0','#e59a1f']
+ ;[[34,150,0],[326,120,1],[62,74,2],[298,82,3]].forEach(([x,y,i])=>{
+ const q=(fx.p*3+i*.27)%1,nx=x+9*Math.sin(q*6+i),ny=y-34*q
+ c.strokeStyle=c.fillStyle=cols[i];c.globalAlpha=fx.notes*(1-q*.7)
+ c.beginPath();c.ellipse(nx,ny,8,6,-.35,0,7);c.fill()
+ c.beginPath();c.moveTo(nx+7,ny-1);c.lineTo(nx+7,ny-26);c.quadraticCurveTo(nx+19,ny-22,nx+17,ny-11);c.stroke()
+ })
+ }
+ c.restore()
+}
 const k=Math.min(1,Math.max(0,(fed-10)/30))
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
 function draw(ms){
  const {pitch,yaw}=a,t=reduced?0:ms*.001+d.index*.34
  // Turn the snout toward the viewer and leave room for the flame.
- const calling=fed<40&&a.until&&!reduced
+ const calling=fed<40&&a.until&&!a.trick&&!reduced
  const elapsed=calling?(fed<30?820:1070)+ms-a.until:0
  const split=fed<30?320:230
  const open=calling?Math.sin(Math.PI*(elapsed<split?elapsed/split:(elapsed-split)/(fed<30?500:840))):0
- const u=fed>=40&&a.until?1-(a.until-ms)/1550:0
+ const u=fed>=40&&a.until&&!a.trick?1-(a.until-ms)/1550:0
  const pose=reduced?0:Math.max(0,Math.min(1,u*5,(1-u)*5))
  const side=Math.cos(yaw)<0?-1:1,target=side>0?.68:Math.PI-.68
  pivot.rotation.y=yaw+pose*Math.atan2(Math.sin(target-yaw),Math.cos(target-yaw))
@@ -333,7 +453,9 @@ function draw(ms){
  head.rotation.set(.054*Math.sin(1.9*t),.19*Math.sin(1.6*t),.085*Math.sin(2.3*t))
  eyes.forEach(m=>m.scale.y=1-.94*Math.pow(Math.max(0,Math.cos(1.81*t+2)),180))
  arms.forEach((m,i)=>m.rotation.z=.12*Math.sin(2*t+i))
- wag(t,k)
+ const tr=a.trick,tp=tr&&!reduced?Math.min(1,Math.max(0,(ms-tr.start)/TRICK_MS[tr.type])):0
+ wag(tr?t*2.6:t,k)
+ legs.forEach(m=>{m.position.x=.31;m.position.y=0});fore.forEach(m=>m.position.set(0,0,0));pivot.rotation.z=0
 
  const long=f===3
  if(quad){head.position.x=-1.29-.19*k;head.position.y+=(long?.64:-.63)}
@@ -343,10 +465,13 @@ function draw(ms){
  fins.forEach((m,i)=>m.rotation.x=(i?-1:1)*(.4+.25*Math.sin(t*3)))
  pivot.scale.setScalar((long?.86:1)*(sp?.91:1)*(fed<20?.79:fed<30?.84:fed<40?.92:1)*(1-.11*pose))
  pivot.position.y=1.35*(1-pivot.scale.x);cam.position.y+=.25;cam.lookAt(0,2.18,0)
+ const fx=trick(tr&&tr.type,tp,t)
+ if(!tr&&!reduced&&canvas.closest('.roam-dino.walking'))stride(t)
  renderer.render(scene,cam)
  ctx.clearRect(0,0,360,300)
- ctx.fillStyle='#24302522';ctx.beginPath();ctx.ellipse(180+47*pivot.position.x,253-7*pose,88-12*pose,8,0,0,7);ctx.fill()
+ ctx.fillStyle='#24302522';ctx.beginPath();ctx.ellipse(180+47*pivot.position.x,253-7*pose,(88-12*pose)*(1-.38*fx.air),8*(1-.3*fx.air),0,0,7);ctx.fill()
  ctx.drawImage(renderer.domElement,0,0)
+ sparkle(ctx,fx,accent)
  if(u>.2&&u<.8){
  const lip=new T.Vector3(f===11?-2.05:-1.62,-.49,0)
  muzzle.localToWorld(lip).project(cam)

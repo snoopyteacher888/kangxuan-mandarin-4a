@@ -279,6 +279,8 @@
     '再做一關，我想吃莓果！', '我想快快長大！', '讀書好好玩！', '你是我最好的朋友！',
     '答錯沒關係，再試一次就會了！', '吼～我是勇敢的恐龍！', '錯題複習可以拿到黃金果實喔！'];
   var SAY_BABY = ['我還小，要多吃一點！', '蛋殼好舒服喔！'];
+  /* 恐龍說話的聲音（老師要求調可愛一點）：越小音調越高 */
+  var DINO_VOICE = { baby: { pitch: 1.9, rate: 1.05 }, child: { pitch: 1.75, rate: 1.05 }, teen: { pitch: 1.55, rate: 1 }, adult: { pitch: 1.3, rate: 0.95 } };
   var lastSay = -1;
   /* 孵出來的恐龍一直都在畫面上，整個畫面上下左右慢慢走（老師要求：不要只在同一邊、出現的頻率要高）。
      lessonId 給了：只有這一課的；沒給（首頁）：每一課孵出來的都算，最多 8 隻 */
@@ -308,11 +310,14 @@
         /* 停下來說話：停在現在的位置，說完再繼續走 */
         var r = btn.getBoundingClientRect(); w.x = r.left; w.y = r.top; w.talking = true;
         btn.style.transition = 'none'; btn.style.left = w.x + 'px'; btn.style.top = w.y + 'px';
-        btn.classList.remove('walking', 'jump'); void btn.offsetWidth; btn.classList.add('jump', 'talk');
+        /* 點牠：停下來做動作（彈跳、旋轉、跳舞輪流），同時說話；舊裝置做不到就原地跳一下 */
+        btn.classList.remove('walking', 'jump'); void btn.offsetWidth; btn.classList.add('talk');
+        w.taps = w.taps || 0;
+        if (book.act && book.act(pic, ['jump', 'spin', 'dance'][w.taps % 3])) w.taps++; else btn.classList.add('jump');
         btn.classList.toggle('say-left', w.x > innerWidth / 2);
         clearTimeout(w.timer); clearTimeout(w.talkTimer);
         w.talkTimer = setTimeout(function () { btn.classList.remove('talk'); w.talking = false; next(400); }, 3200);
-        H3A.tts.speak(list2[k]);
+        H3A.tts.speak(list2[k], null, DINO_VOICE[x.st] || DINO_VOICE.teen);
       } }, h('span', { class: 'roam-body' }, pic), bubble);
       w.btn = btn;
       function size() { var r = btn.getBoundingClientRect(); return [r.width || 96, r.height || 80]; }
