@@ -1,4 +1,4 @@
-// 端對端測試：用虛構的 fake06 課次（密碼 test-pass）跑主要流程
+// 端對端測試：用虛構的 fake06 課次跑主要流程
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
@@ -29,9 +29,8 @@ async function page(init) {
   if (init) await p.addInitScript(init);
   return p;
 }
-async function unlock(p, hash) {
+async function open(p, hash) {
   await p.goto(BASE + hash);
-  await p.fill('input[type=password]', 'test-pass'); await p.click('button[type=submit]');
 }
 const answerIndex = p => p.evaluate(map => {
   const t = document.querySelector('.prompt h2').textContent;
@@ -40,18 +39,8 @@ const answerIndex = p => p.evaluate(map => {
 const enabled = p => p.$$eval('.option:not(:disabled)', x => x.map(o => +o.dataset.index));
 const submits = () => srv.posts.filter(x => x.action === 'submit').map(x => x.record);
 
-test('unlock with test-pass', async () => {
-  const p = await page();
-  await p.goto(BASE + '#/L06/quiz?s=bear');
-  await p.fill('input[type=password]', 'nope'); await p.click('button[type=submit]');
-  await p.waitForFunction(() => document.querySelector('.error').textContent === '密碼不對，請問老師');
-  await p.fill('input[type=password]', 'test-pass'); await p.click('button[type=submit]');
-  await p.waitForSelector('.option');
-  assert.deepEqual(p.errors, []);
-});
-
 test('quiz hints never reveal the answer, then teach', async () => {
-  const p = await page(); await unlock(p, '#/L06/quiz?s=bear'); await p.waitForSelector('.option');
+  const p = await page(); await open(p, '#/L06/quiz?s=bear'); await p.waitForSelector('.option');
   const a = await answerIndex(p);
   const answerText = await p.$eval(`.option[data-index="${a}"] .option-text`, e => e.textContent);
   let en = await enabled(p); await p.click(`.option[data-index="${en.find(i => i !== a)}"]`);
@@ -74,7 +63,7 @@ test('quiz hints never reveal the answer, then teach', async () => {
 });
 
 test('double tap advances once', async () => {
-  const p = await page(); await unlock(p, '#/L06/quiz?s=bear'); await p.waitForSelector('.option');
+  const p = await page(); await open(p, '#/L06/quiz?s=bear'); await p.waitForSelector('.option');
   await p.click(`.option[data-index="${await answerIndex(p)}"]`);
   await p.dblclick('.btn-next');
   /* 連點兩下只前進一題，也不會跳過「這一步完成了」 */
@@ -89,7 +78,7 @@ test('tree map: words.mapLayout = tree draws the same map as a tree (老師要�
     Object.defineProperty(window, 'H3A_WORDS', { configurable: true, get() { return w; },
       set(v) { w = new Proxy(v, { set(o, k, val) { if (k === 'L06') val.mapLayout = 'tree'; o[k] = val; return true; } }); } });
   });
-  await unlock(p, '#/L06/map?s=cat'); await p.waitForSelector('.fish.tree .tree-branches .bone-box');
+  await open(p, '#/L06/map?s=cat'); await p.waitForSelector('.fish.tree .tree-branches .bone-box');
   assert.equal(await p.$$eval('.fish-spine', x => x.length), 0);
   assert.match(await p.textContent('main h2'), /樹狀圖/);
   for (const id of ['c-sand', 'c-fire']) await p.click(`.map-card[data-card="${id}"]`);
@@ -114,7 +103,7 @@ test('map has a 人事時地物 step when words.wh exists (老師要求)', async
         { id: 'wh-ren', key: '人', options: ['阿明', '小狗', '老師', '醫生'], paras: [1], why: '測試說明。' },
         { id: 'wh-di', key: '地', options: ['學校', '海邊', '森林', '動物園'], paras: [1], why: '測試說明。' }]; o[k] = val; return true; } }); } });
   });
-  await unlock(p, '#/L06/map?s=cat'); await p.waitForSelector('.step-tab[data-step="wh"]');
+  await open(p, '#/L06/map?s=cat'); await p.waitForSelector('.step-tab[data-step="wh"]');
   /* 先練人事時地物，再練課文架構（老師要求） */
   await p.waitForSelector('.step-tab'); assert.deepEqual(await p.$$eval('.step-tab', x => x.map(e => e.dataset.step)), ['wh', 'map']);
   await p.waitForSelector('.wh-table');
@@ -129,7 +118,7 @@ test('map has a 人事時地物 step when words.wh exists (老師要求)', async
 });
 
 test('fishbone map', async () => {
-  const p = await page(); await unlock(p, '#/L06/map?s=cat'); await p.waitForSelector('.map-card');
+  const p = await page(); await open(p, '#/L06/map?s=cat'); await p.waitForSelector('.map-card');
   await p.click('.map-card[data-card="c-lead"]');
   assert.equal(await p.$$eval('.map-card.is-off', x => x.length), 1);
   await p.waitForFunction(() => window.__spoken.some(s => s.includes('這張卡跟')));
@@ -154,7 +143,7 @@ test('fishbone map', async () => {
 });
 
 test('fishbone bulb gives a hint without disabling cards', async () => {
-  const p = await page(); await unlock(p, '#/L06/map?s=cat'); await p.waitForSelector('.map-card');
+  const p = await page(); await open(p, '#/L06/map?s=cat'); await p.waitForSelector('.map-card');
   await p.click('.prompt .hint-btn');
   await p.waitForSelector('.feedback.hint');
   assert.match(await p.textContent('.feedback.hint'), /哪些卡跟/);
@@ -167,7 +156,7 @@ test('fishbone bulb gives a hint without disabling cards', async () => {
 
 test('record posted with student from link', async () => {
   const before = submits().length;
-  const p = await page(); await unlock(p, '#/L06/quiz?s=bear');
+  const p = await page(); await open(p, '#/L06/quiz?s=bear');
   for (let k = 0; k < 3; k++) { await p.waitForSelector('.option:not(:disabled)'); await p.click(`.option[data-index="${await answerIndex(p)}"]`); await nextQ(p); }
   /* 最後一步是說說你的想法，直接按上面的步驟跳過，算前面三步的成績 */
   await p.waitForSelector('.result, .mic-btn');
@@ -188,7 +177,6 @@ test('class mode records class', async () => {
   /* 全班模式：不用密碼，點「全班」就進去 */
   await p.goto(BASE + '#/L06/read');
   await p.click('.picker-card[data-student="class"]');
-  await p.fill('input[type=password]', 'test-pass'); await p.click('button[type=submit]');
   await p.click('text=我讀完了'); await p.waitForSelector('.result');
   for (let i = 0; i < 20 && submits().length === before; i++) await p.waitForTimeout(50);
   const r = submits().at(-1);
@@ -196,7 +184,7 @@ test('class mode records class', async () => {
 });
 
 test('review card counts misses right away, per lesson', async () => {
-  const p = await page(); await unlock(p, '#/L06/quiz?s=bear'); await p.waitForSelector('.option');
+  const p = await page(); await open(p, '#/L06/quiz?s=bear'); await p.waitForSelector('.option');
   const a = await answerIndex(p);
   await p.click(`.option[data-index="${(await enabled(p)).find(i => i !== a)}"]`);
   await p.click(`.option[data-index="${a}"]`);
@@ -222,7 +210,7 @@ test('voice bar when only non-Taiwan voice', async () => {
 /* ---------- 字詞練習 ---------- */
 const WORDS = require('../fixtures/lesson06.words.js');
 
-test('word practice works without unlock', async () => {
+test('word practice opens straight away', async () => {
   const p = await page(); await p.goto(BASE + '#/L06/hanzi?s=bear');
   await p.waitForSelector('.hl-card');
   assert.equal(await p.$$eval('.hl-card', x => x.length), 5);
@@ -295,8 +283,9 @@ test('similar wrong shows hint', async () => {
   assert.equal(await p.$eval(`.option[data-index="${wrongIdx}"]`, b => b.disabled && b.classList.contains('is-off')), true);
 });
 
-test('review without unlock shows word items only', async () => {
+test('課文讀不到時，錯題複習只出字詞題', async () => {
   const p = await page(() => localStorage.setItem('k4a.review.bear', JSON.stringify({ q1: { last: '2000-01-01', streak: 0 }, s1: { last: '2000-01-01', streak: 0 } })));
+  await p.route(/lesson06\.text\.js/, r => r.abort());
   await p.goto(BASE + '#/L06/review?s=bear'); await p.waitForSelector('.option');
   assert.equal(await p.$$eval('.monster-bar .mon', x => x.length), 1);
   assert.equal(await p.textContent('.prompt h2'), WORDS.similar[0].sentence.replace(/＿+/, ''));
@@ -339,7 +328,7 @@ test('zhuyin on: font class, polyphone marks, speech without marks', async () =>
 });
 
 test('unit test draws 10-15 questions from reading and word practice', async () => {
-  const p = await page(); await unlock(p, '#/L06/test?s=bear'); await p.waitForSelector('.option');
+  const p = await page(); await open(p, '#/L06/test?s=bear'); await p.waitForSelector('.option');
   const n = await p.$$eval('.dot', x => x.length);
   assert.ok(n >= 10 && n <= 15, String(n));
   assert.equal(await p.$('.hint-btn'), null);

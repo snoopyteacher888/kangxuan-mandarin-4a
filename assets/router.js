@@ -3,8 +3,8 @@
   var H3A = root.H3A;
   var h = H3A.ui.h;
   var ACTIVITIES = ['read', 'readaloud', 'map', 'quiz', 'review', 'test', 'hanzi', 'vocab', 'charword', 'sentence', 'similar', 'listen', 'phrase', 'pattern', 'rhetoric', 'idiom', 'feedback', 'redo', 'team'];
-  /* 不需要教室密碼的頁面（課次選單、字詞練習、錯題複習） */
-  var NO_KEY = [null, 'hanzi', 'vocab', 'charword', 'sentence', 'similar', 'listen', 'phrase', 'pattern', 'rhetoric', 'idiom', 'feedback', 'redo', 'review', 'team'];
+  /* 用不到課文的頁面（課次選單、字詞練習、錯題複習） */
+  var NO_TEXT = [null, 'hanzi', 'vocab', 'charword', 'sentence', 'similar', 'listen', 'phrase', 'pattern', 'rhetoric', 'idiom', 'feedback', 'redo', 'review', 'team'];
   var renderToken = 0;
   /* 選擇身分（老師要求）：每次進網站先選全班或動物；全班要老師密碼，只在這次打開網頁有效，離開再進來要重新輸入 */
   var entered = false, classOk = false;
@@ -65,9 +65,9 @@
     if (p[0] === 'pets') { /* 我的恐龍（老師要求） */
       H3A.pages.pets(shell({ back: p[1] ? '#/' + p[1] : '#/', title: settings.mode === 'class' ? '全班的恐龍' : '我的恐龍' }), { go: go, settings: settings, params: { l: p[1] } }); return; }
     if (p[0] === 'settings' || p[0] === 'teacher') {
-      var name = p[0] === 'teacher' && p[1] === 'encrypt' ? 'encrypt' : p[0];
+      var name = p[0];
       if (!H3A.pages[name]) { go('#/'); return; }
-      var tMain = shell({ back: '#/', title: name === 'teacher' ? '老師後台' : name === 'encrypt' ? '加密工具' : '老師設定' });
+      var tMain = shell({ back: '#/', title: name === 'teacher' ? '老師後台' : '老師設定' });
       /* 老師後台要用到每一課的字詞資料；設定頁不用 */
       (name === 'teacher' ? H3A.data.allWords() : Promise.resolve()).then(function () {
         if (my !== renderToken) return;
@@ -89,12 +89,12 @@
       return;
     }
     var main = shell({ back: back, title: titleText, titleSay: true, student: H3A.session.studentInfo(who.student) });
-    var noKey = NO_KEY.indexOf(activity) >= 0;
+    var noText = NO_TEXT.indexOf(activity) >= 0;
     /* 這一課的字詞資料點進來才下載（加快速度） */
     H3A.data.words(meta.id).then(function (words) {
     if (my !== renderToken) return;
     H3A.session.getLesson(meta.id).catch(function (err) {
-      if (noKey) return null;
+      if (noText) return null;
       throw err;
     }).then(function (lesson) {
       if (my !== renderToken) return;
@@ -104,10 +104,9 @@
         auto: !!(settings.auto || parsed.params.auto), settings: settings, go: go, rerender: render
       };
       H3A.pages[activity || 'lesson'](main, ctx);
-    }, function (err) {
+    }, function () {
       if (my !== renderToken) return;
-      if (err.message === 'NEED_KEY') H3A.pages.unlock(main, { lessonId: meta.id, onUnlocked: render });
-      else main.appendChild(h('p', { class: 'notice' }, '這一課的資料還沒放上來，請告訴老師。'));
+      main.appendChild(h('p', { class: 'notice' }, '這一課的資料還沒放上來，請告訴老師。'));
     });
     });
   }

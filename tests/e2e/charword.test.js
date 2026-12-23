@@ -9,7 +9,7 @@ const Q = require('../../assets/core/wordq.js');
 const PORT = 8183, BASE = `http://localhost:${PORT}/`;
 let srv, browser;
 test.before(async () => {
-  srv = await start(PORT, { encFile: require('node:path').join(__dirname, '../fixtures/fake06talk.enc.js') });
+  srv = await start(PORT, { textFile: require('node:path').join(__dirname, '../fixtures/fake06talk.plain.json') });
   browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', headless: false, args: ['--headless=new'] });
 });
 test.after(async () => { await browser.close(); await srv.close(); });
@@ -46,7 +46,6 @@ const ANSWERS = { '小水杯是用什麼做的？': '玻璃', '水杯可以做�
 
 test('理解提問：選擇題做完，最後的說說看改成選選看，不用口頭回答（老師要求）', async () => {
   const p = await page(); await p.goto(BASE + '#/L06/quiz?s=bear');
-  await p.fill('input[type=password]', 'test-pass'); await p.click('button[type=submit]');
   for (let k = 0; k < 3; k++) {
     await p.waitForSelector('.option:not(:disabled)');
     const idx = await p.evaluate(m => [...document.querySelectorAll('.option')].findIndex(o => o.querySelector('.option-text').textContent === m[document.querySelector('.prompt h2').textContent]), ANSWERS);

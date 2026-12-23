@@ -1,5 +1,5 @@
 /* 學習單：從一課的字詞練習資料（words.js）挑題目，排成可以印出來的紙本練習。
-   只用公開的字詞資料，不用課文，所以不需要教室密碼。 */
+   大部分大題只用字詞資料，不用課文。 */
 (function (root, factory) {
   var m = factory(root.H3A && root.H3A.quizgen || (typeof require === 'function' ? require('./quizgen.js') : null));
   if (typeof module === 'object' && module.exports) module.exports = m;
@@ -211,7 +211,7 @@
           it.marks = x.mark; it.hint = x.clue; return it;
         }) };
     },
-    /* 課文的理解提問（要先用教室密碼解開課文） */
+    /* 課文的理解提問（課文讀到了才有） */
     reading: function (w, r, lesson) {
       return { title: '課文閱讀理解', say: '讀完課文，選出正確的答案，把號碼寫在括號裡。',
         items: take(lesson.quiz, n('reading'), r).map(function (q) {

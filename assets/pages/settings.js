@@ -1,4 +1,4 @@
-/* 老師設定：裝置模式、自動念題目、鎖定課文、清除紀錄（任務連結已拿掉：老師直接傳學習樂園首頁的連結） */
+/* 老師設定：裝置模式、自動念題目、清除紀錄（任務連結已拿掉：老師直接傳學習樂園首頁的連結） */
 (function (root) {
   var H3A = root.H3A; var h = H3A.ui.h;
   function section(title) { var s = h('section', { class: 'panel' }, h('h2', {}, title)); return s; }
@@ -34,8 +34,6 @@
     var more = section('其他');
     more.appendChild(h('div', { class: 'result-actions' },
       h('button', { type: 'button', class: 'btn-secondary', onclick: function () { ctx.go('#/teacher'); } }, '📊 老師後台'),
-      h('button', { type: 'button', class: 'btn-secondary', onclick: function () { ctx.go('#/teacher/encrypt'); } }, '🔐 加密工具'),
-      h('button', { type: 'button', class: 'btn-secondary', onclick: function () { H3A.session.lock(); saved(more, '課文已鎖定，下次要重新輸入教室密碼'); } }, '🔒 鎖定課文'),
       h('button', { type: 'button', class: 'btn-secondary danger', onclick: function () {
         if (root.confirm('確定要清除這台裝置的星星、測驗分數和錯題紀錄嗎？（後台的紀錄不會被刪除）')) { H3A.session.clearDevice(); saved(more, '已清除'); }
       } }, '🗑️ 清除這台裝置的紀錄')));

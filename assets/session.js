@@ -1,4 +1,4 @@
-/* 這台裝置的狀態：設定、名冊、課文金鑰、星星、測驗分數、錯題清單 */
+/* 這台裝置的狀態：設定、名冊、星星、測驗分數、錯題清單 */
 (function (root) {
   var H3A = root.H3A;
   var store = H3A.store;
@@ -38,42 +38,15 @@
     });
     return lesson;
   }
-  /* 課文：用這台裝置記住的金鑰解密 window.ENC[id] */
+  /* 課文（公開）：data/lessonNN.text.js */
   function getLesson(id) {
     if (lessonCache[id]) return Promise.resolve(lessonCache[id]);
-    /* 先讀公開的課文；沒有才用加密檔（要教室密碼） */
-    if (H3A.data && H3A.data.text) return H3A.data.text(id).then(function (t) {
-      if (t) { lessonCache[id] = patch(id, JSON.parse(JSON.stringify(t))); return lessonCache[id]; }
-      return H3A.data.enc(id).then(function () { return getEncLesson(id); });
-    });
-    return getEncLesson(id);
-  }
-  function getEncLesson(id) {
-    var box = root.ENC && root.ENC[id];
-    if (!box) return Promise.reject(new Error('NO_DATA'));
-    var k = store.get('key', null);
-    if (!k) return Promise.reject(new Error('NEED_KEY'));
-    return H3A.cryptobox.importKey(k)
-      .then(function (key) { return H3A.cryptobox.decryptJson(box, key); })
-      .then(function (lesson) { lessonCache[id] = patch(id, lesson); return lesson; },
-        function () { store.remove('key'); throw new Error('NEED_KEY'); });
-  }
-  /* 用密碼解開某一課；成功才記住金鑰 */
-  function unlock(id, password) {
-    if (H3A.data && H3A.data.enc && !(root.ENC && root.ENC[id])) return H3A.data.enc(id).then(function () { return unlockNow(id, password); });
-    return unlockNow(id, password);
-  }
-  function unlockNow(id, password) {
-    var box = root.ENC && root.ENC[id];
-    if (!box) return Promise.reject(new Error('NO_DATA'));
-    return H3A.cryptobox.deriveKey(password, root.H3A_SALT).then(function (key) {
-      return H3A.cryptobox.decryptJson(box, key).then(function (lesson) {
-        lessonCache[id] = patch(id, lesson);
-        return H3A.cryptobox.exportKey(key).then(function (b64) { store.set('key', b64); return lesson; });
-      });
+    return H3A.data.text(id).then(function (t) {
+      if (!t) throw new Error('NO_DATA');
+      lessonCache[id] = patch(id, JSON.parse(JSON.stringify(t)));
+      return lessonCache[id];
     });
   }
-  function lock() { store.remove('key'); lessonCache = {}; }
 
   function progressKey(student) { return 'progress.' + student; }
   function progress(student) { return store.get(progressKey(student), {}); }
@@ -91,7 +64,7 @@
   function reviewQueue(student) { return store.get('review.' + student, {}); }
   function saveReviewQueue(student, q) { store.set('review.' + student, q); }
   function clearDevice() {
-    var keep = { settings: store.get('settings', null), roster: store.get('roster', null), key: store.get('key', null) };
+    var keep = { settings: store.get('settings', null), roster: store.get('roster', null) };
     ['class'].concat(roster().map(function (r) { return r.id; })).forEach(function (id) {
       store.remove(progressKey(id)); store.remove('review.' + id);
     });
@@ -100,7 +73,7 @@
 
   H3A.session = {
     settings: settings, saveSettings: saveSettings, roster: roster, refreshRoster: refreshRoster,
-    studentInfo: studentInfo, getLesson: getLesson, unlock: unlock, lock: lock,
+    studentInfo: studentInfo, getLesson: getLesson,
     progress: progress, saveStars: saveStars, saveTestScore: saveTestScore,
     reviewQueue: reviewQueue, saveReviewQueue: saveReviewQueue, clearDevice: clearDevice
   };

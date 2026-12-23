@@ -260,7 +260,7 @@
   H3A.pages.worksheet = function (main, ctx) {
     var list = lessonsWithWords();
     if (!list.length) { main.appendChild(h('p', { class: 'notice' }, '還沒有可以印的課次。')); return; }
-    var state = { id: (ctx.params && ctx.params.l) || list[0].id, keys: null, answers: true, zhuyin: false, land: false, seed: 1, lesson: null, locked: false, level: 'high', title: true, vert: true };
+    var state = { id: (ctx.params && ctx.params.l) || list[0].id, keys: null, answers: true, zhuyin: false, land: false, seed: 1, lesson: null, level: 'high', title: true, vert: true };
     /* 老師只用直書（像考卷，A4 橫印），直式、橫式兩種版面拿掉了 */
     if (!list.some(function (l) { return l.id === state.id; })) state.id = list[0].id;
     var controls = h('div', { class: 'ws-controls' });
@@ -268,20 +268,12 @@
     main.appendChild(controls); main.appendChild(preview);
 
     function words() { return root.H3A_WORDS[state.id]; }
-    /* 閱讀理解要用解開的課文：這台裝置記得金鑰就直接解，不然顯示輸入密碼 */
+    /* 閱讀理解要用課文 */
     function load() {
-      var id = state.id; state.lesson = null; state.locked = false;
+      var id = state.id; state.lesson = null;
       if (!H3A.session || !H3A.session.getLesson) { draw(); return; }
       H3A.session.getLesson(id).then(function (l) { if (id === state.id) { state.lesson = l; state.keys = null; draw(); } },
-        function (err) { if (id === state.id) { state.locked = err && err.message === 'NEED_KEY'; draw(); } });
-    }
-    function unlockRow() {
-      var input = h('input', { type: 'password', class: 'ws-pw', autocomplete: 'off', 'aria-label': '教室密碼', placeholder: '教室密碼' });
-      var msg = h('span', { class: 'error' });
-      return h('form', { class: 'ws-row ws-unlock', onsubmit: function (e) {
-        e.preventDefault(); if (!input.value) return;
-        H3A.session.unlock(state.id, input.value).then(function () { load(); }, function () { msg.textContent = '密碼不對'; });
-      } }, h('span', {}, '🔒 輸入教室密碼，就能加入「課文閱讀理解」：'), input, h('button', { type: 'submit', class: 'btn' }, '解開'), msg);
+        function () { if (id === state.id) draw(); });
     }
     /* 波波注音（bopodoc.com，老師要求）：它沒有可以直接帶入內容的連結，只能貼上。
        所以先把學習單（不含答案頁）複製起來，再開波波注音，在新文件裡按 Ctrl+V（手機長按貼上）；注音和破音字它會自己標 */
@@ -356,7 +348,6 @@
             state.keys = on ? state.keys.concat(s.key) : state.keys.filter(function (k) { return k !== s.key; });
           }, { 'data-key': s.key });
         })));
-      if (state.locked) controls.appendChild(unlockRow());
       controls.appendChild(h('div', { class: 'ws-row' },
         check('附參考答案（另一頁）', state.answers, function (on) { state.answers = on; }),
         check('印標題（年級、第幾課）', state.title, function (on) { state.title = on; }, { class: 'ws-titlebox' }),

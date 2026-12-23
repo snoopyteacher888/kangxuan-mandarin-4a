@@ -1,4 +1,4 @@
-// 測試用伺服器：提供靜態檔，把 data/lesson06.enc.js 換成虛構的 fake06，並模擬 Apps Script 後端
+// 測試用伺服器：提供靜態檔，把第 6 課課文換成虛構的 fake06，並模擬 Apps Script 後端
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -15,8 +15,6 @@ function start(port, opts = {}) {
       let body = ''; req.on('data', c => { body += c; }); req.on('end', () => {
         const msg = JSON.parse(body); posts.push(msg);
         res.setHeader('Access-Control-Allow-Origin', '*'); res.setHeader('Content-Type', 'application/json');
-        /* 讀雲端：測試在 global.__fakeDrive 放好要回傳的檔案 */
-        if (msg.action === 'driveFiles') return res.end(JSON.stringify(msg.token !== 't1' ? { error: 'AUTH' } : (global.__fakeDrive || { error: 'UNKNOWN_ACTION' })));
         if (msg.action === 'classStats') return res.end(JSON.stringify({ stats: B.classStats(posts.filter(p => p.action === 'submit').map(p => p.record), msg.lesson) }));
         if (msg.action === 'roster') return res.end(JSON.stringify({ roster }));
         /* 恐龍存到後台：一個學生一個學期一列 */
@@ -43,11 +41,12 @@ function start(port, opts = {}) {
       return;
     }
     let file = url.pathname === '/' ? '/index.html' : url.pathname;
-    /* 公開課文：測試預設不給（沿用加密的第 6 課測試流程），opts.publicText 才給 */
+    /* 第 6 課的課文換成虛構的 fake06（opts.textFile 可以換另一份）；其他課預設不給課文，opts.publicText 才給真的 */
+    if (file === '/data/lesson06.text.js' && !opts.publicText) {
+      res.setHeader('Content-Type', TYPES['.js']);
+      return res.end('window.H3A_TEXT=window.H3A_TEXT||{};window.H3A_TEXT.L06=' + fs.readFileSync(opts.textFile || path.join(__dirname, '../fixtures/fake06.plain.json'), 'utf8') + ';');
+    }
     if (/^\/data\/lesson\d\d\.text\.js$/.test(file) && !opts.publicText) { res.statusCode = 404; return res.end('not found'); }
-    /* encFiles：本機預覽時換成真的課文（加密檔只放在 scratchpad，不進 repo） */
-    if (opts.encFiles && opts.encFiles[file]) { res.setHeader('Content-Type', TYPES['.js']); return fs.createReadStream(opts.encFiles[file]).pipe(res); }
-    if (file === '/data/lesson06.enc.js') { if (opts.encFile) { res.setHeader('Content-Type', TYPES['.js']); return fs.createReadStream(opts.encFile).pipe(res); } file = '/tests/fixtures/fake06.enc.js'; }
     /* 共用功能的測試用三年級第 6 課的字詞資料（tests/fixtures/lesson06.words.js）當範例，圖片用一張空白圖代替 */
     if (file === '/data/lesson06.words.js' && !opts.realWords) file = '/tests/fixtures/lesson06.words.js';
     if (/^\/images\/L06\//.test(file) && !fs.existsSync(path.join(ROOT, decodeURIComponent(file)))) file = '/tests/fixtures/placeholder.png';

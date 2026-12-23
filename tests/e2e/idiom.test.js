@@ -9,7 +9,7 @@ const Q = require('../../assets/core/wordq.js');
 const PORT = 8185, BASE = `http://localhost:${PORT}/`;
 let srv, browser;
 test.before(async () => {
-  srv = await start(PORT, { encFile: require('node:path').join(__dirname, '../fixtures/fake06talk.enc.js') });
+  srv = await start(PORT, { textFile: require('node:path').join(__dirname, '../fixtures/fake06talk.plain.json') });
   browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', headless: false, args: ['--headless=new'] });
 });
 test.after(async () => { await browser.close(); await srv.close(); });

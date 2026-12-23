@@ -9,7 +9,7 @@ const Q = require('../../assets/core/wordq.js');
 const PORT = 8184, BASE = `http://localhost:${PORT}/`;
 let srv, browser;
 test.before(async () => {
-  srv = await start(PORT, { encFile: require('node:path').join(__dirname, '../fixtures/fake06talk.enc.js') });
+  srv = await start(PORT, { textFile: require('node:path').join(__dirname, '../fixtures/fake06talk.plain.json') });
   browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', headless: false, args: ['--headless=new'] });
 });
 test.after(async () => { await browser.close(); await srv.close(); });
@@ -143,7 +143,7 @@ test('說說看改成選選看：兩個合理的想法選哪一個都對，錯�
   const W6 = require('../fixtures/lesson06.words.js');
   const c = W6.talkChoices.k1;
   const strip = t => t.replace(/[\uDB40][\uDC00-\uDFFF]/g, '');
-  const p = await page(); await p.goto(BASE + '#/L06/quiz?s=bear&step=evaluate'); await p.fill('input[type=password]', 'test-pass'); await p.click('button[type=submit]');
+  const p = await page(); await p.goto(BASE + '#/L06/quiz?s=bear&step=evaluate');
   await p.waitForSelector('.option');
   assert.match(await p.textContent('.drag-ask'), /兩個想法是合理的/);
   const texts = (await p.$$eval('.option .option-text', x => x.map(e => e.textContent))).map(strip);
@@ -151,7 +151,7 @@ test('說說看改成選選看：兩個合理的想法選哪一個都對，錯�
   await p.click(`.option[data-index="${texts.indexOf(c.good[1])}"]`);
   await p.waitForSelector('.option.is-correct');
   /* 再來一次：錯兩次 → 老師教你，兩個合理的都標出來 */
-  const p2 = await page(); await p2.goto(BASE + '#/L06/quiz?s=bear&step=evaluate'); await p2.fill('input[type=password]', 'test-pass'); await p2.click('button[type=submit]');
+  const p2 = await page(); await p2.goto(BASE + '#/L06/quiz?s=bear&step=evaluate');
   await p2.waitForSelector('.option');
   const t2 = (await p2.$$eval('.option .option-text', x => x.map(e => e.textContent))).map(strip);
   await p2.click(`.option[data-index="${t2.indexOf(c.bad[0])}"]`);
