@@ -34,13 +34,14 @@
     var prog = (H3A.session.progress(ctx.student)[ctx.lessonId]) || {};
     var stars = prog.stars || {};
     var dueCount = H3A.review.forLesson(H3A.session.reviewQueue(ctx.student), ctx.lessonId).length;
-    /* 老師批改過說說看的句子，就在最上面出現「老師的批改」 */
+    /* 老師批改過說說看的句子，就在最上面出現「老師的批改」；全班模式不顯示批改和「句型修改」（老師要求） */
     var fbSlot = h('div', { class: 'fb-banner-slot' });
     main.appendChild(fbSlot);
     /* 老師退回「再試一次」的句子，多一區「句型修改」，點進去直接重新練習 */
     var redoSlot = h('div', { class: 'redo-slot' });
     main.appendChild(redoSlot);
-    H3A.feedback.unseenCount(ctx).then(function (n) {
+    var classMode = !!(ctx.settings && ctx.settings.mode === 'class');
+    if (!classMode) H3A.feedback.unseenCount(ctx).then(function (n) {
       if (!n.total) return;
       var text = n.unseen ? '老師批改了 ' + n.unseen + ' 題' : '老師的批改';
       fbSlot.appendChild(h('div', { class: 'fb-banner' + (n.unseen ? ' new' : '') },
@@ -56,7 +57,7 @@
           h('button', { type: 'button', class: 'lc-go', 'data-activity': 'redo', onclick: function () { ctx.go('#/' + ctx.lessonId + '/redo'); } }, '開始 →')))));
     });
     /* 全班模式：團隊競賽（老師要求：紅藍兩隊輪流答題，全班常錯的題為主） */
-    if (ctx.settings && ctx.settings.mode === 'class') {
+    if (classMode) {
       var tdesc = '紅隊、藍隊輪流答題，全班常錯的題目為主，贏了恐龍多吃一點';
       main.appendChild(h('section', { class: 'menu-section team-section' }, h('h2', { class: 'menu-title' }, '🏆 團隊競賽'),
         h('div', { class: 'lesson-grid-cards' }, h('div', { class: 'lc-card', style: '--c:#C9463D' },

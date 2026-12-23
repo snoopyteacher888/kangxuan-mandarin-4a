@@ -351,3 +351,14 @@ test('vocab cards: each opened card gets a check, next only after all', async ()
   await p.waitForSelector('.next-bar .btn-next:not([hidden])');
   assert.deepEqual(p.errors, []);
 });
+
+test('全班模式的課次頁不出現老師的批改（老師要求）', async () => {
+  srv.speech.push({ id: 'sp-class-1', ts: new Date().toISOString(), student: 'class', place: 'school', lesson: 'L06', activity: 'sentence', qid: 'v-玻璃',
+    prompt: '用玻璃說一句話', said: '窗戶是玻璃做的', status: 'redo', teacherNote: '再說一次', gradedAt: new Date().toISOString() });
+  const p = await page(() => { localStorage.setItem('k4a.settings', JSON.stringify({ mode: 'class', zhuyin: false })); });
+  await open(p, '#/L06'); await p.click('.picker-card[data-student="class"]');
+  await p.waitForSelector('.team-section'); await p.waitForTimeout(800);
+  assert.equal(await p.$$eval('.fb-banner', x => x.length), 0);
+  assert.equal(await p.$$eval('.redo-section', x => x.length), 0);
+  assert.deepEqual(p.errors, []);
+});
