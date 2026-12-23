@@ -137,7 +137,6 @@
         else full = (x.before || '') + ans + (x.join === undefined ? '的' : x.join) + String(x.noun || '').replace(/。$/, '');
         var at = full.indexOf(ans);
         /* 低組：紙上沒有彩圖，附上提示，才知道要填哪一個；中組不給提示，除非題目本身沒有線索（例如「（　）的時候」） */
-        var rest = full.replace(ans, ''), bare = !rest || (full.indexOf(ans) === 0 && rest.charAt(0) === '的' && rest.length <= 3);
         var hint = ''; /* 學習單不放提示（老師要求） */
         /* 括號要留很多空間給學生寫（老師要求） */
         var sp = new Array(Math.min(13, Math.max(3, Math.round(ans.length * 1.5) + 1)) + 1).join('　'); /* 括號長度跟著答案字數：兩個字短、四個字長（老師要求） */

@@ -44,7 +44,7 @@
       var first = all.length;
       var para = h('p', { class: 'para' + (lesson.poem ? ' poem' : '') });
       p.sentences.forEach(function (s) {
-        var idx = all.length; all.push(s);
+        all.push(s);
         var span = h('span', { class: 'sent', 'data-sid': s.id });
         H3A.textseg.splitByVocab(s.text, words).forEach(function (seg) {
           if (seg.v) span.appendChild(h('button', { type: 'button', class: 'vocab', onclick: function () { stop(); H3A.ui.vocabCard(ctx.lessonId, vocab[seg.v]); } }, seg.t));

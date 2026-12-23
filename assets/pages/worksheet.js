@@ -74,10 +74,6 @@
 
   /* 標題加上年級（老師要求：同時印不同年級同一課才不會搞混）；年級從網頁標題「國語六上學習樂園」取出 */
   function gradeName() { var m = /國語(.)上|國語(.)下/.exec(document.title || ''); return m ? (m[1] || m[2]) + '年級' : ''; }
-  function titleText(meta) {
-    var g = gradeName();
-    return (g ? g + '　' : '') + '第 ' + parseInt(meta.id.slice(1), 10) + ' 課　' + meta.title + '　學輔班學習單';
-  }
   /* 標題：課名維持原本大小，年級、第幾課、學輔班學習單縮小，加注音時才不會擠到第二行（老師要求） */
   function titleNode(meta, tail) {
     var g = gradeName(), sm = function (t) { return h('span', { class: 'ws-title-sm' }, t); };
@@ -86,7 +82,7 @@
   }
   function paper(meta, sections, opts) {
     var zyOn = !!opts.zhuyin; /* 下面題目裡的 opts 是選項，先記下來 */
-    var n = parseInt(meta.id.slice(1), 10), vert = !!opts.vert;
+    var vert = !!opts.vert;
     var sheet = h('div', { class: 'ws-sheet' },
       /* 可以選擇不印標題（老師要求） */
       opts.title === false ? null : titleNode(meta),

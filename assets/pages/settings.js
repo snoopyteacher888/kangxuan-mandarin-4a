@@ -1,14 +1,12 @@
 /* 老師設定：裝置模式、自動念題目、鎖定課文、清除紀錄（任務連結已拿掉：老師直接傳學習樂園首頁的連結） */
 (function (root) {
   var H3A = root.H3A; var h = H3A.ui.h;
-  var ACTS = ['read', 'map', 'quiz', 'test', 'feedback', 'redo'];
   function section(title) { var s = h('section', { class: 'panel' }, h('h2', {}, title)); return s; }
 
   H3A.pages.settings = function render(main, ctx) {
     if (!H3A.ui.gateOk()) { ctx.go('#/'); return; }
     var s = H3A.session.settings();
     var roster = H3A.session.roster();
-    var lessons = (root.H3A_LESSONS || []).filter(function (l) { return l.open; });
 
     // 裝置模式
     var mode = section('這台裝置是誰在用？');

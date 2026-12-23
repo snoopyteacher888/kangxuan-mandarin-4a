@@ -20,14 +20,6 @@
         F.sayLine(line));
     }, say, it.example);
   }
-  function wordsSlide(ctx, p) {
-    return F.learn('認識語詞：' + p.words.map(function (w) { return w.word; }).join('、'), function () {
-      return h('div', { class: 'word-grid vocab-grid' }, p.words.map(function (w) {
-        return h('div', { class: 'word-card learn-word' }, H3A.ui.picture(ctx.lessonId, w.img, w.word),
-          h('strong', {}, w.word, H3A.ui.speaker(w.word, null)), F.sayLine(w.meaning));
-      }));
-    }, p.words.map(function (w) { return w.word + '，' + w.meaning; }).join(''));
-  }
 
   /* 短語一的「拼短語」：用看圖選詞的題目（同一張圖）組成完整短語，切成一塊一塊；每格下面寫要放什麼樣的詞（老師要求） */
   function phrase1Fill(p, x) {

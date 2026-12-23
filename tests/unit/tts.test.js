@@ -123,3 +123,26 @@ test('部首宀念棉', () => {
   assert.equal(fixSay('宀'), '棉');
   assert.equal(fixSay('上面是宀，下面是女'), '上面是棉，下面是女');
 });
+
+const fixSay = require('../../assets/tts.js').fixSay;
+test('念出來的聲音跟注音用同一套讀音：破音字換成只有一個讀音的同音字', () => {
+  assert.equal(fixSay('很多樹長在一起'), '很多樹掌在一起');
+  assert.equal(fixSay('爺爺教我打陀螺'), '爺爺交我打陀螺');
+  assert.equal(fixSay('爺爺種下小苗'), '爺爺眾下小苗');
+  assert.equal(fixSay('數一數'), '暑一暑');
+  assert.equal(fixSay('陀螺轉圈圈'), '陀螺賺圈圈');
+  assert.equal(fixSay('大樹被風吹倒了'), '大樹被風吹島了');
+  assert.equal(fixSay('好像為我拍手'), '好像位我拍手');
+  assert.equal(fixSay('交還失主'), '交環失主');
+  assert.equal(fixSay('替別人著想'), '替別人著想');
+  assert.equal(fixSay('大家圍著火爐'), '大家圍者火爐');
+});
+test('常見的詞讓語音自己念，不換字', () => {
+  ['因為下雨', '我為了比賽', '為什麼', '重新再來', '早點睡覺', '聽音樂', '校長好', '長大了', '我很高興', '在教室', '妹妹答應了', '他很親切', '彈琴'].forEach(w => assert.equal(fixSay(w), w, w));
+});
+test('生字卡第一個字照課本讀音念', () => {
+  assert.equal(fixSay('為，因為的為'), '位，因為的位');
+  assert.equal(fixSay('曲，彎曲的曲'), '屈，彎曲的屈');
+  assert.equal(fixSay('炸，炸雞的炸'), '閘，炸雞的閘');
+  assert.equal(fixSay('葛，瓜葛的葛'), '革，瓜葛的革');
+});

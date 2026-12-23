@@ -98,7 +98,6 @@
   };
   H3A.pages.similar = function run(main, ctx) {
     var w = ctx.words; if (!w) return missing(main);
-    var r = rng();
     /* 兩關：第一關只看語詞，第二關看句子（老師要求：語詞是第二關句子的鷹架） */
     H3A.ui.runSteps(main, ctx, 'similar', [
       { key: 'word', name: '看語詞選字', say: '有些字長得很像，或是讀起來一樣，但意思卻不一樣。請你想一想，哪一個字放進去，才是正確的語詞？', make: function (r2) {

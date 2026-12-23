@@ -30,7 +30,6 @@
     var v = words && words[k];
     return !!v && (!Array.isArray(v) || v.length > 0);
   }
-  function starsText(n) { return n ? '⭐'.repeat(n) : ''; }
   H3A.pages.lesson = function (main, ctx) {
     var prog = (H3A.session.progress(ctx.student)[ctx.lessonId]) || {};
     var stars = prog.stars || {};

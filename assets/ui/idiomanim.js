@@ -10,7 +10,6 @@
   
   var SHIRTS = ['#E0603A', '#3A86C8', '#F2B233', '#5BAA5B', '#9A6BC4', '#E07AA8', '#2E9E9A'];
   var PANTS = ['#3B4A6B', '#6B4E3B', '#4A4A4A', '#2F5D8A'];
-  var SKIN = '#FBD9B9', HAIR = '#4A3222', GREY = '#C9C9C9', INK = '#3A2A22';
   function hash(k) { var n = 0; for (var i = 0; i < k.length; i++) n = (n * 31 + k.charCodeAt(i)) % 997; return n; }
   Object.assign(KIND,{'🧑‍🏫':'woman','🧑‍⚕️':'man','👮':'man','👸':'girl','🤴':'boy','🦹':'teen','🦸':'boy','🧑‍⚖️':'woman','🏃':'boy','🏃‍♀️':'girl','🙋':'girl','🙅':'boy','🏋️':'man','👤':'teen'})
   Object.assign(FACE,{'🙉':'ears','😤':'angry','😰':'sad','😱':'wow','😣':'tired','🤨':'think','😲':'wow','😅':'happy','🤫':'zip','🤧':'tired','🤒':'tired','😍':'happy','😞':'sad','😏':'smirk','😝':'happy','😕':'think','😆':'happy','🥶':'tired','🥺':'sad'})

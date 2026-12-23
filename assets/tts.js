@@ -36,25 +36,43 @@
   ];
   /* 台灣口語：連接詞「和」念ㄏㄢˋ（換成「漢」）、「還要」的「還」念ㄏㄞˊ（換成「孩」）；固定的詞不換 */
   var KEEP = { '和': ['柔和', '溫和', '平和', '混和', '和平', '和好', '和氣', '暖和', '附和', '和尚'],
-    '還': ['歸還', '還給', '還錢', '還書', '償還', '還原'],
     /* 「都」念ㄉㄡ（大家都來了），語音引擎常念成ㄉㄨ（督）；首都、都市這些才念ㄉㄨ（老師要求） */
     '都': ['首都', '都市', '都會', '京都', '古都', '國都', '都城', '成都', '建都', '定都', '遷都'] };
-  var SWAP = { '和': '漢', '還': '孩', '都': '兜' };
+  var SWAP = { '和': '漢', '都': '兜' };
   function swapChar(t) {
-    return t.replace(/[和還都]/g, function (c, at, str) {
+    return t.replace(/[和都]/g, function (c, at, str) {
       var keep = KEEP[c].some(function (w) { var i = w.indexOf(c); return str.substr(at - i, w.length) === w; });
       return keep ? c : SWAP[c];
     });
   }
-  /* 「看著、下著」的「著」念輕聲ㄓㄜ˙，語音引擎常念成ㄓㄨㄛˊ（濁）：換成「者」（老師要求）。
-     著急、著火、睡著、找不著（ㄓㄠˊ）和著名、著作、顯著（ㄓㄨˋ）不換 */
-  function swapZhe(t) {
-    return t.replace(/著/g, function (c, at, str) {
-      var prev = str.charAt(at - 1), next = str.charAt(at + 1);
-      if ('急火涼迷'.indexOf(next) >= 0 || '睡不'.indexOf(prev) >= 0) return c;
-      if ('名作'.indexOf(next) >= 0 || '顯土'.indexOf(prev) >= 0) return c;
-      return '者';
+  /* 破音字的讀音跟畫面上的注音用同一套規則（core/zhuyin.js）：不是常用讀音的字，
+     念的時候換成只有那個讀音的同音字（畫面上的字不變） */
+  var SPOKEN = { '長': '掌', '彈': '談', '教': '交', '重': '蟲', '種': '眾', '數': '暑', '為': '位', '倒': '島', '轉': '賺', '空': '控',
+    '樂': '月', '覺': '叫', '行': '航', '背': '杯', '中': '眾', '曲': '屈', '炸': '閘', '葛': '革', '悶': '燜', '崗': '港', '應': '硬',
+    '興': '幸', '當': '盪', '傳': '賺', '切': '竊', '率': '帥', '累': '壘', '調': '掉', '削': '穴', '看': '刊', '供': '貢', '間': '見', '好': '號', '還': '環' };
+  /* 很常見的詞語音引擎本來就念得對：不換字，念起來比較自然 */
+  var NATURAL = ['因為', '為了', '為什麼', '重新', '重複', '睡覺', '午覺', '音樂', '樂器', '銀行', '長大', '長高', '長出', '長得', '成長', '校長', '班長',
+    '隊長', '家長', '答應', '反應', '適應', '回應', '高興', '興趣', '背包', '空格', '有空', '填空', '適當', '跌倒', '親切', '一切', '彈琴', '彈簧', '累積', '好奇', '還給', '歸還', '還錢', '還書', '償還', '還原', '種花', '種田', '種菜', '種樹', '彎曲', '炸雞', '油炸', '瓜葛'];
+  function zhuyin() {
+    if (typeof module === 'object' && module.exports) return require('./core/zhuyin.js');
+    return typeof window !== 'undefined' && window.H3A ? window.H3A.zhuyin : null;
+  }
+  function byReading(t) {
+    var z = zhuyin();
+    if (!z) return t;
+    var marked = z.mark(t), natural = {}, out = '';
+    NATURAL.forEach(function (w) {
+      for (var at = t.indexOf(w); at >= 0; at = t.indexOf(w, at + 1)) for (var k = 0; k < w.length; k++) natural[at + k] = true;
     });
+    for (var i = 0, j = 0; i < t.length; i++, j++) {
+      var c = t.charAt(i), n = 0;
+      if (marked.charCodeAt(j + 1) === 0xDB40) { n = marked.charCodeAt(j + 2) - 0xDDE0; j += 2; }
+      /* 「看著、下著」的「著」念輕聲ㄓㄜ˙，語音引擎常念成ㄓㄨㄛˊ（濁）：換成「者」（老師要求）。「還要」的「還」換成「孩」 */
+      if (c === '著' && !n) out += '者';
+      else if (c === '還' && !n) out += '孩';
+      else out += n === 1 && SPOKEN[c] && !natural[i] ? SPOKEN[c] : c;
+    }
+    return out;
   }
   /* 破音字單獨念（「彈，彈簧的彈」的頭尾）時，語音引擎不知道是哪一個音：換成只有一個讀音的同音字 */
   var SOLO = { '地': '弟', '彈': '談', '挑': '窕', '參': '餐', '結': '節', '角': '腳', '應': '英', '乘': '成', '傅': '付', '冒': '帽', '沿': '言', '解': '姐' };
@@ -63,7 +81,16 @@
   }
   /* 引號裡的句子最後的「。」（例如「門鈴響了。」是不是……），語音引擎會念出「句號」：念的時候拿掉（老師要求） */
   function dropQuotedStop(t) { return t.replace(/[。．][\s　]*(?=[」』])/g, ''); }
-  function fixSay(t) { t = fixSolo(dropQuotedStop(t)); SAY_FIX.forEach(function (f) { t = t.replace(f[0], f[1]); }); return swapZhe(swapChar(t)); }
+  /* 生字卡「為，因為的為」：第一個字和最後一個字照課本的讀音念 */
+  var CARD = { '為': '位', '曲': '屈', '炸': '閘', '葛': '革', '悶': '燜', '崗': '港', '背': '貝' };
+  function fixCard(t) {
+    return t.replace(/^([\u4e00-\u9fff])，(.*的)\1(?=$|[。，])/, function (all, c, mid) { return CARD[c] ? CARD[c] + '，' + mid + CARD[c] : all; });
+  }
+  function fixSay(t) {
+    t = byReading(fixSolo(fixCard(dropQuotedStop(t))));
+    SAY_FIX.forEach(function (f) { t = t.replace(f[0], f[1]); });
+    return swapChar(t);
+  }
   /* 長的句子分成一句一句念：有些語音引擎（Chrome 的 Google 語音）念太久會自己停掉，還說念完了，
      「下一步」就太早出現（老師要求：全部念完才出現） */
   function chunks(t) {
