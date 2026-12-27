@@ -252,6 +252,8 @@
     for (var a = 0; a < text.length; a++) {
       if (text.charAt(a) !== '和' || picks[a] !== undefined) continue;
       var fixed = HE_KEEP.some(function (w) { var i = w.indexOf('和'); return text.substr(a - i, w.length) === w; });
+      /* 「和好朋友、和好多人」是「跟＋好朋友」，不是「和好」 */
+      if (text.charAt(a + 1) === '好' && '朋友多幾'.indexOf(text.charAt(a + 2) || ' ') >= 0) fixed = false;
       if (!fixed) picks[a] = 1;
     }
     for (var j = 0; j < text.length - 1; j++) {

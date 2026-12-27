@@ -62,6 +62,9 @@ test('和 as "and" shows ㄏㄢˋ, but not inside 和平、柔和', () => {
   assert.equal(mark('紅色和黃色'), '紅色和' + V(1) + '黃色');
   assert.equal(mark('和平'), '和平');
   assert.equal(mark('很柔和'), '很柔和');
+  /* 「和好朋友、和好多人」的和是「跟」，不是「和好」 */
+  for (const t of ['和好朋友玩', '和好友', '和好多人', '和好幾個同學']) assert.equal(mark(t).codePointAt(1), 0xE01E1, t);
+  for (const t of ['又和好了', '和好如初']) assert.equal(mark(t).indexOf('和' + String.fromCodePoint(0xE01E1)), -1, t);
 });
 test('樣子 and 說得 use light tone', () => {
   assert.equal(mark('樣子'), '樣子' + V(1));
