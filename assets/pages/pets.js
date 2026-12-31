@@ -277,10 +277,14 @@
   /* ===== 課程頁：這一課孵出來的恐龍在畫面角落走來走去、探頭（老師要求），點一下會跳起來說話 ===== */
   var SAY = ['我好餓，快去做關卡拿食物給我！', '我愛學習樂園！', '加油！我在旁邊陪你。', '你好厲害喔！',
     '再做一關，我想吃莓果！', '我想快快長大！', '讀書好好玩！', '你是我最好的朋友！',
-    '答錯沒關係，再試一次就會了！', '吼～我是勇敢的恐龍！', '錯題複習可以拿到黃金果實喔！'];
+    '答錯沒關係，再試一次就會了！', '吼～我是勇敢的恐龍！', '錯題複習可以拿到黃金果實喔！',
+    '哇！你好厲害喔！再做一關好不好？我還想吃一顆莓果！', '看你答對，我好開心喔！',
+    '過關了，要記得來餵我喔！', '累了就休息一下，我在這裡等你。'];
   var SAY_BABY = ['我還小，要多吃一點！', '蛋殼好舒服喔！'];
-  /* 恐龍說話（老師試聽後挑的台灣腔小男生聲）：每一句一個音檔 assets/dino-say/01.mp3…，順序就是 SAY 接 SAY_BABY。
-     改台詞或加台詞要一起重做音檔；音檔放不出來才用電腦語音 */
+  /* 恐龍說話（老師試聽後挑的輕柔女聲）：每一句一個音檔 assets/dino-say/01.mp3…，順序就是 SAY 接 SAY_BABY。
+     改台詞或加台詞要一起重做音檔，並更新 SAY_VER（不然裝置會放到舊的音檔）；音檔放不出來才用電腦語音。
+     聲音來源和授權：assets/dino-say/NOTICE.txt */
+  var SAY_VER = '2';
   var talk;
   function dinoSay(k, text) {
     var done = false;
@@ -288,16 +292,18 @@
       /* 連點兩下時，上一段被打斷是 AbortError：不用補念 */
       if (done || (e && e.name === 'AbortError')) return;
       done = true;
-      H3A.tts.speak(text, null, { pitch: 1.5, rate: 0.95 });
+      H3A.tts.speak(text);
     }
     H3A.tts.stop();
     if (!talk) talk = new root.Audio();
     talk.pause();
     talk.onerror = fallback;
-    talk.src = 'assets/dino-say/' + (k < 9 ? '0' : '') + (k + 1) + '.mp3';
+    talk.src = 'assets/dino-say/' + (k < 9 ? '0' : '') + (k + 1) + '.mp3?v=' + SAY_VER;
     var playing = talk.play();
     if (playing) playing.catch(fallback);
   }
+  /* 對話框停留多久：長的句子要等念完才收起來 */
+  function sayMs(text) { return Math.max(4400, text.length * 240); }
   var lastSay = -1;
   /* 孵出來的恐龍一直都在畫面上，整個畫面上下左右慢慢走（老師要求：不要只在同一邊、出現的頻率要高）。
      lessonId 給了：只有這一課的；沒給（首頁）：每一課孵出來的都算，最多 8 隻 */
@@ -333,7 +339,7 @@
         if (book.act && book.act(pic, ['jump', 'spin', 'dance'][w.taps % 3])) w.taps++; else btn.classList.add('jump');
         btn.classList.toggle('say-left', w.x > innerWidth / 2);
         clearTimeout(w.timer); clearTimeout(w.talkTimer);
-        w.talkTimer = setTimeout(function () { btn.classList.remove('talk'); w.talking = false; next(400); }, 4400);
+        w.talkTimer = setTimeout(function () { btn.classList.remove('talk'); w.talking = false; next(400); }, sayMs(list2[k]));
         dinoSay(k, list2[k]);
       } }, h('span', { class: 'roam-body' }, pic), bubble);
       w.btn = btn;

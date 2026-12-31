@@ -1,0 +1,9 @@
+恐龍說話的音檔（01.mp3～17.mp3）
+
+由電腦語音模型合成，不是真人錄音；沒有變調、沒有特效，只調整過音量。
+台詞順序和 assets/pages/pets.js 的 SAY 接 SAY_BABY 相同。
+
+使用的模型（授權都是 Apache License 2.0，https://www.apache.org/licenses/LICENSE-2.0）：
+- BreezyVoice，MediaTek Research：https://github.com/mtkresearch/BreezyVoice
+- BreezyVoice-ONNX，gnehs 轉換：https://huggingface.co/gnehs/BreezyVoice-ONNX
+- Qwen3-TTS-12Hz-0.6B-CustomVoice 內建語音 Serena，Qwen：https://huggingface.co/Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice

@@ -82,10 +82,10 @@ test('a roaming dino plays the recorded line shown in its bubble; computer voice
   for (let i = 0; i < 4; i++) await tap();
   const played = await p.evaluate(() => window.__played);
   assert.equal(played.length, 4);
-  played.forEach(src => assert.match(src, /^assets\/dino-say\/(0[1-9]|1[0-3])\.mp3$/));
+  played.forEach(src => assert.match(src, /^assets\/dino-say\/(0[1-9]|1[0-7])\.mp3\?v=\w+$/));
   assert.deepEqual(await p.evaluate(() => window.__u), []);
-  /* 13 個音檔都在 */
-  for (let n = 1; n <= 13; n++) assert.equal((await p.request.get(BASE + 'assets/dino-say/' + String(n).padStart(2, '0') + '.mp3')).status(), 200, 'line ' + n);
+  /* 17 個音檔都在 */
+  for (let n = 1; n <= 17; n++) assert.equal((await p.request.get(BASE + 'assets/dino-say/' + String(n).padStart(2, '0') + '.mp3')).status(), 200, 'line ' + n);
   await p.evaluate(() => { window.__fail = true; }); await tap();
   await p.waitForFunction(() => window.__u.length === 1);
   assert.deepEqual(errs, []);
